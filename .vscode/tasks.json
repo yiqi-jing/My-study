@@ -15,12 +15,21 @@
             "options": {
                 "cwd": "${fileDirname}"
             },
-            "problemMatcher": ["$gcc"],
+            "problemMatcher": [
+                "$gcc"
+            ],
             "group": {
                 "kind": "build",
                 "isDefault": true
             },
             "detail": "编译器: g++.exe (WinLibs MinGW-W64 GCC 16.1.0)"
+        },
+        {
+            "type": "cmake",
+            "label": "CMake: 安装",
+            "command": "install",
+            "problemMatcher": [],
+            "detail": "CMake 模板 安装 任务"
         }
     ]
 }
