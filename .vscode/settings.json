@@ -1,7 +1,7 @@
 {
     "github.copilot.git.commitMessageLanguage": "zh-CN",
     "java.compile.nullAnalysis.mode": "automatic",
-    "python-envs.defaultEnvManager": "ms-python.python:system",
+    "python-envs.defaultEnvManager": "ms-python.python:venv",
     "files.watcherExclude": {
         "**/target": true
     },
