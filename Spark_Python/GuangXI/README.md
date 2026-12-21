@@ -94,7 +94,7 @@ jps
 ```bash
 cd /export/GuangXI
 # 启动 Kafka 生产者，持续发送模拟客流数据（含 5% 的异常数据）
-python3 tour_producer.py
+python3 1.tour_producer.py
 ```
 *(保持运行，控制台会不断刷出 JSON 数据)*
 
