@@ -34,7 +34,7 @@
   var VIEW_TITLE = { overview: '实时总览', geo: '溯源地图', alerts: '告警中心', chains: '攻击链溯源', dataset: 'CIC 数据基准', pipeline: '数据流水线', exp: '实验对比' };
   var VIEW_SUB = { overview: 'MySQL 在线 · 每 3 秒自动刷新', geo: 'GeoIP 归属 · 滚轮缩放 / 拖拽平移', alerts: 'logdet.alert · 告警明细', chains: 'attack_chain / chain_stage', dataset: '下载数据 · CICIDS2017 全量聚合', pipeline: '靶站 → Kafka → Spark → MySQL → 本屏', exp: '本轮数据离线复算 · 5 组配置 · 测试集指标' };
 
-  var state = { data: null, view: 'overview', loading: false, lastError: '', lastOK: 0, knownAlertIds: {}, geoBuilt: false, geoView: { k: 1, x: 0, y: 0 }, geoDrag: null, geoBound: false, geoTargetPoint: null, exp: null, expMetric: 'f1', prevTraffic: null, auto: true };
+  var state = { data: null, view: 'overview', loading: false, lastError: '', lastOK: 0, knownAlertIds: {}, geoBuilt: false, geoView: { k: 1, x: 0, y: 0 }, geoDrag: null, geoBound: false, geoTargetPoint: null, exp: null, expMetric: 'f1', prevTraffic: null, trafficDelta: 0, auto: true, pipeNode: 'site', flowOn: true };
 
   function esc(s) {
     return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
@@ -104,9 +104,10 @@
     $('#tLoginBar').style.width = (totalTraffic ? 100 * loginN / totalTraffic : 0).toFixed(1) + '%';
     if (state.prevTraffic != null) {
       var tdelta = totalTraffic - state.prevTraffic;
+      state.trafficDelta = Math.max(0, tdelta);
       $('#tRate').textContent = (tdelta >= 0 ? '+' : '') + num(tdelta);
       $('#tRate').title = '较上次刷新 ' + (tdelta >= 0 ? '+' : '') + tdelta + ' 条 Kafka 消息';
-    } else { $('#tRate').textContent = '首次'; }
+    } else { $('#tRate').textContent = '首次'; state.trafficDelta = 0; }
     state.prevTraffic = totalTraffic;
     $('#kTotal').innerHTML = num(total) + '<small>条</small>';
     $('#kTotalD').textContent = '规则 ' + ruleN + ' · 模型/融合 ' + modelN;
@@ -362,51 +363,6 @@
       ['未解析', '03_数据/AIT-LDS-v2.1 的原始 zip 已下载，但尚未聚合解析，因此本页不展示它的数字（不编造）。']
     ].map(function (r) { return kvRow(r[0], r[1]); }).join('') +
       '<div class="lv-note">聚合快照：web/assets/cicids-data.js；由 web/tools/build_cicids_dataset.py 全量读取 8 个 CSV 生成。</div>';
-  }
-
-  // ---------------------------------------------------------------- 数据链路
-  function renderPipeline(d) {
-    var box = $('#pipeList'); if (!box) return;
-    var k = d.kafka || {};
-    var flow = $('#pipeFlow');
-    if (flow) {
-      var flows = [
-        ['01', '靶站日志', 'nginx :8080 · Flask :8000', 'access.log / login.jsonl'],
-        ['02', '采集入 Kafka', 'tail_to_kafka.py', '累计 ' + num(k.total) + ' 条'],
-        ['03', '入湖 HDFS', '10_to_lake.py → Spark', 'lake/events Parquet'],
-        ['04', '规则检测', '20_detect_rules.py', num(d.alerts.total) + ' 条告警'],
-        ['05', '告警入库', 'alerts_to_mysql.py', num(d.alerts.total) + ' 行 alert'],
-        ['06', '攻击链', 'chain_core → MySQL', num(d.chains.total) + ' 条链'],
-        ['07', '实时大屏', 'GET /api/live/overview', '每 3 秒刷新']
-      ];
-      flow.innerHTML = flows.map(function (x) {
-        return '<div class="lv-flow-node">' +
-          '<div class="lv-flow-top"><span class="lv-flow-idx">' + x[0] + '</span><span class="lv-flow-dot"></span></div>' +
-          '<div class="lv-flow-name">' + x[1] + '</div>' +
-          '<div class="lv-flow-tech">' + x[2] + '</div>' +
-          '<div class="lv-flow-val">' + x[3] + '</div></div>';
-      }).join('');
-    }
-    var steps = [
-      ['靶站与日志', 'Flask <code>deploy/site/app.py</code> :8000 写 <code>login.jsonl</code>；nginx :8080 写 <code>access.log</code>。本轮由流量生成器请求这些端点。'],
-      ['采集入 Kafka', '<code>tail_to_kafka.py</code> 跟随 access/login 日志，推送到 <code>web-access</code> / <code>web-login</code>。当前 Kafka 端 offset：' + num(k.access) + ' + ' + num(k.login) + ' = <b>' + num(k.total) + '</b> 条。'],
-      ['入湖（Spark）', '<code>10_to_lake.py</code> 读 Kafka → HDFS <code>/app/logdet/demo_20261225/lake/events</code>（dt=/hr= 分区 Parquet），checkpoint 在 <code>.../checkpoint/to_lake</code>。'],
-      ['规则检测（Spark）', '<code>20_detect_rules.py</code> 会话时间窗聚合 → HDFS <code>lake/alerts</code> + Kafka <code>alert-events</code>。当前 <b>' + num(d.alerts.total) + '</b> 条告警。'],
-      ['告警入库', '<code>alerts_to_mysql.py</code> 消费 <code>alert-events</code> → MySQL <code>alert</code> 表（幂等 alert_uid）。'],
-      ['攻击链重建', '<code>30_chain.py</code> → chains.json → <code>chains_to_mysql.py</code> → MySQL <code>attack_chain</code> / <code>chain_stage</code>（当前 <b>' + num(d.chains.total) + '</b> 条链）。'],
-      ['实时大屏', '本页每 3 秒调用 <code>/api/live/overview</code>；API 在 node1 查 MySQL，并用 Kafka end offset 统计接入量。']
-    ];
-    box.innerHTML = steps.map(function (s, i) {
-      return '<div class="lv-pipe-step"><div class="lv-pipe-idx">' + (i + 1).toString() + '</div><div><div class="lv-pipe-name">' + s[0] + '</div><div class="lv-pipe-desc">' + s[1] + '</div></div></div>';
-    }).join('');
-    $('#pipeStatus').innerHTML = [
-      ['API 时间', '<b>' + esc(d.generated_at) + '</b>'],
-      ['MySQL', '已连接 · <b>logdet</b> · 告警 ' + num(d.alerts.total) + ' / 链 ' + num(d.chains.total) + ' / 真值 ' + num(d.groundtruth.total)],
-      ['Kafka 接入', '<b>' + num(k.access) + '</b> access + <b>' + num(k.login) + '</b> login = <b>' + num(k.total) + '</b> 条'],
-      ['数据日期', '<b>' + esc(d.data_date || '—') + '</b>'],
-      ['模型版本', (d.models && d.models.length) ? d.models.length + ' 个' : '0（本轮为规则引擎输出）'],
-      ['刷新方式', '浏览器每 3 秒 GET /api/live/overview']
-    ].map(function (r) { return kvRow(r[0], r[1]); }).join('');
   }
 
   // ---------------------------------------------------------------- 全球攻击路线
@@ -800,6 +756,299 @@
     drawExpChart();
   }
 
+
+  // ---------------------------------------------------------------- 数据流水线（旧版六节点 + 粒子动画）
+  var PIPE_NODE_DEFAULT = 'site';
+
+  function pipeNodeInfo(d) {
+    d = d || state.data || {};
+    var k = d.kafka || {}, a = d.alerts || {}, c = d.chains || {}, g = d.groundtruth || {};
+    var eng = a.by_engine || {}, sc = c.stage_counts || {};
+    var stageRows = 0; STAGES.forEach(function (s) { stageRows += (sc[s] || 0); });
+    var ds = (state.exp && state.exp.dataset) || {};
+    var winTxt = ds.windows ? (num(ds.windows) + ' 个 · 正 ' + num(ds.positive_windows)) : '—';
+    var info = {
+      site: { title: '业务站点（nginx + Flask）', sub: '产生 nginx access 日志与 JSONL 登录日志', kv: [
+        ['入口', '127.0.0.1:8080 → Flask :8000'], ['日志', 'access.log / login.jsonl'],
+        ['靶点', '/login · /api/user/{id} · /admin'], ['当前流量', num(k.total) + ' 条（Kafka 累计）']] },
+      collect: { title: '日志采集（tail_to_kafka.py）', sub: '跟随文件、按 log_type 路由到两条主题', kv: [
+        ['采集器', 'tail_to_kafka.py × 2（access / login）'], ['路由', 'access → web-access ; login → web-login'],
+        ['当前 offset', num(k.access) + ' / ' + num(k.login) + ' 条'], ['模式', '从文件尾跟随（默认）']] },
+      kafka: { title: '消息队列（Kafka）', sub: '两条主题 · 3 partitions each', kv: [
+        ['web-access', num(k.access) + ' 条'], ['web-login', num(k.login) + ' 条'],
+        ['总流量', num(k.total) + ' 条（end offset 合计）'], ['消费', 'Spark Structured Streaming']] },
+      spark: { title: '流式处理（Spark Structured Streaming）', sub: '事件时间窗口 + watermark + 状态恢复', kv: [
+        ['入湖', '10_to_lake.py → HDFS lake/events'], ['窗口', '1min tumbling · access wm 2min / login wm 5min'],
+        ['检测', '20_detect_rules.py → lake/alerts + alert-events'], ['窗口快照', winTxt]] },
+      engine: { title: '双引擎判定', sub: '规则引擎与无监督模型并行（当前 rule 在线）', kv: [
+        ['当前告警', num(a.total) + ' 条'], ['规则引擎', num(eng.rule || 0) + ' 条 · 6 条规则 + 登录阶段规则'],
+        ['模型 / 融合', num((eng.model || 0) + (eng.fused || 0)) + ' 条'],
+        ['模型版本', (d.models && d.models.length) ? (d.models.length + ' 个') : '0（21/22 模型待训练）']] },
+      store: { title: '融合 · 存储（MySQL）', sub: '告警 / 攻击链 / 真值 三张核心表', kv: [
+        ['alert', num(a.total) + ' 条'], ['attack_chain / chain_stage', num(c.total) + ' 条 / ' + num(stageRows) + ' 阶段'],
+        ['groundtruth_event', num(g.total) + ' 条'], ['更新', 'live_chain_updater 每 15 秒']] }
+    };
+    return info[state.pipeNode] || info.site;
+  }
+
+  function renderNodeDetail(d) {
+    var info = pipeNodeInfo(d);
+    var t = $('#nodeTitle'), s = $('#nodeSubtitle'), box = $('#nodeKv');
+    if (t) t.textContent = info.title;
+    if (s) s.textContent = info.sub;
+    if (box) box.innerHTML = info.kv.map(function (p) { return '<dt>' + esc(p[0]) + '</dt><dd>' + esc(p[1]) + '</dd>'; }).join('');
+  }
+
+  function renderPipeLog(d) {
+    var box = $('#pipeLog'); if (!box) return;
+    var rows = (d.recent_alerts || []).slice(0, 3);
+    if (!rows.length) { box.innerHTML = '等待告警数据…'; return; }
+    box.innerHTML = rows.map(function (a) {
+      var sev = Number(a.severity || 2);
+      var cls = sev <= 1 ? 'r' : (sev === 2 ? 'y' : 'g');
+      var ev = evBrief(a.evidence); if (ev.length > 54) ev = ev.slice(0, 54) + '…';
+      return '<div class="logline">' + esc(timeOnly(a.ts)) + ' ' + esc(a.src_ip) + ' <span class="hl">' + esc(a.rule_id || a.category || '') +
+        '</span> <span class="' + cls + '">P' + (sev - 1) + '</span> <span class="y">' + esc(a.engine || '') + '</span> ' + esc(ev) + '</div>';
+    }).join('');
+  }
+
+  function renderPipeline(d) {
+    d = d || state.data || {};
+    var k = d.kafka || {}, a = d.alerts || {}, c = d.chains || {}, sc = c.stage_counts || {};
+    var rateRaw = null;
+    if (k.rate_per_sec != null) rateRaw = Number(k.rate_per_sec);
+    else if (state.trafficDelta != null) rateRaw = Number(state.trafficDelta) / 3;
+    var rate = rateRaw == null ? null : Math.max(0, Math.round(rateRaw));
+    var ds = (state.exp && state.exp.dataset) || {};
+    var stageRows = 0; STAGES.forEach(function (s) { stageRows += (sc[s] || 0); });
+    var set = function (id, n, unit) { var el = $(id); if (el) el.innerHTML = n + '<small>' + unit + '</small>'; };
+    set('#nSite', rate == null ? '—' : rate, 'req/s');
+    set('#nCollect', rate == null ? '—' : rate, 'line/s');
+    set('#nKafka', num(k.total), '条');
+    set('#nSpark', ds.windows ? num(ds.windows) : '—', '窗口');
+    set('#nEngine', num(a.total), 'alert');
+    set('#nStore', num(a.open), '待复核');
+    if ($('#pKpiTraffic')) $('#pKpiTraffic').innerHTML = num(k.total) + '<small>条</small>';
+    if ($('#pKpiTrafficD')) $('#pKpiTrafficD').textContent = 'access ' + num(k.access) + ' · login ' + num(k.login);
+    if ($('#pKpiWindows')) $('#pKpiWindows').innerHTML = (ds.windows ? num(ds.windows) : '—') + '<small>窗口</small>';
+    if ($('#pKpiWindowsD')) $('#pKpiWindowsD').textContent = ds.windows ? ('events ' + num(ds.events) + ' · 正 ' + num(ds.positive_windows)) : '等待实验快照';
+    if ($('#pKpiAlerts')) $('#pKpiAlerts').innerHTML = num(a.total) + '<small>告警</small>';
+    if ($('#pKpiAlertsD')) $('#pKpiAlertsD').textContent = num(c.total) + ' 条链 · ' + num(stageRows) + ' 阶段节点';
+    renderNodeDetail(d);
+    renderPipeLog(d);
+    if (Flow && Flow.setRate) Flow.setRate(rate == null ? 0 : rate);
+  }
+
+  // 旧版 Flow 的实时化移植：空间布局只依赖节点矩形，数据计数来自上面的实时状态。
+  var Flow = (function () {
+    var svg, box, edges = [], pool = [], timer = null, enabled = true;
+    var last = 0, spawnAcc = 0, rate = 4, burstUntil = 0;
+    var POOL = 56;
+    var COLORS = { access: '#22d3ee', login: '#a78bfa', alert: '#f87171' };
+
+    function init() {
+      box = $('.pipe-wrap'); svg = $('#pipeSvg');
+      if (!box || !svg) return;
+      if (window.ResizeObserver) {
+        try { new ResizeObserver(function () { layout(); }).observe(box); } catch (e) {}
+      }
+      window.addEventListener('load', layout);
+      setTimeout(layout, 60); setTimeout(layout, 600);
+      start();
+    }
+
+    function layout() {
+      if (!box || !svg) return;
+      var nodes = $$('.pipe .node'); if (!nodes.length) return;
+      var br = box.getBoundingClientRect();
+      var w = br.width, h = br.height;
+      if (w < 240 || h < 120) { setTimeout(layout, 220); return; }
+      svg.setAttribute('viewBox', '0 0 ' + w + ' ' + h);
+      svg.setAttribute('width', w); svg.setAttribute('height', h);
+      var boxes = nodes.map(function (n) { var r = n.getBoundingClientRect(); return { l: r.left - br.left, t: r.top - br.top, w: r.width, h: r.height }; });
+      edges = [];
+      for (var i = 0; i < boxes.length - 1; i++) {
+        var a = boxes[i], b = boxes[i + 1];
+        var x1 = a.l + a.w / 2, x2 = b.l + b.w / 2;
+        var y = Math.min(a.t, b.t);
+        var lift = Math.min(52, Math.max(26, Math.abs(x2 - x1) * 0.16));
+        edges.push({ d: 'M' + x1 + ',' + y + ' C' + x1 + ',' + (y - lift) + ' ' + x2 + ',' + (y - lift) + ' ' + x2 + ',' + y, node: i + 1 });
+      }
+      var pathHtml = edges.map(function (e) {
+        return '<path d="' + e.d + '" fill="none" stroke="rgba(148,163,184,.30)" stroke-width="1.6" stroke-dasharray="5 6" class="edge"/>' +
+          '<path d="' + e.d + '" fill="none" stroke="rgba(34,211,238,.16)" stroke-width="7"/>';
+      }).join('');
+      var poolHtml = new Array(POOL).fill(0).map(function () {
+        return '<circle class="flow-dot" cx="-40" cy="-40" r="3" fill="#22d3ee" opacity="0"/>';
+      }).join('');
+      svg.innerHTML = pathHtml + poolHtml;
+      var allPaths = svg.querySelectorAll('path');
+      edges.forEach(function (e, i) { e.el = allPaths[i * 2]; e.len = e.el.getTotalLength(); });
+      var trailHtml = edges.map(function (e) {
+        var s = '';
+        for (var k = 1; k <= 5; k++) {
+          var p = e.el.getPointAtLength(e.len * (k / 6));
+          s += '<circle cx="' + p.x.toFixed(1) + '" cy="' + p.y.toFixed(1) + '" r="1.9" fill="#22d3ee" opacity="0.30"/>';
+        }
+        return s;
+      }).join('');
+      svg.innerHTML = pathHtml + trailHtml + poolHtml;
+      allPaths = svg.querySelectorAll('path');
+      edges.forEach(function (e, i) { e.el = allPaths[i * 2]; e.len = e.el.getTotalLength(); });
+      pool = Array.prototype.map.call(svg.querySelectorAll('.flow-dot'), function (el) {
+        return { el: el, busy: false, edge: 0, pos: 0, speed: 0, kind: 'access' };
+      });
+    }
+
+    function spawn(edgeIdx, kind) {
+      var e = edges[edgeIdx]; if (!e) return;
+      var slot = null;
+      for (var i = 0; i < pool.length; i++) { if (!pool[i].busy) { slot = pool[i]; break; } }
+      if (!slot) return;
+      slot.busy = true; slot.edge = edgeIdx; slot.pos = 0; slot.kind = kind;
+      slot.speed = 120 + Math.random() * 90;
+      slot.el.setAttribute('fill', COLORS[kind] || COLORS.access);
+      slot.el.setAttribute('r', kind === 'alert' ? 4.2 : 3);
+      slot.el.setAttribute('opacity', '1');
+      var p0 = e.el.getPointAtLength(0);
+      slot.el.setAttribute('cx', p0.x.toFixed(1)); slot.el.setAttribute('cy', p0.y.toFixed(1));
+    }
+
+    function frame() {
+      var ts = performance.now();
+      if (!last) last = ts;
+      var dt = Math.min(80, ts - last) / 1000;
+      last = ts;
+      if (enabled) {
+        var boosting = ts < burstUntil;
+        var gap = boosting ? 55 : Math.max(130, 640 - rate * 40);
+        spawnAcc += dt * 1000;
+        if (spawnAcc > gap) {
+          spawnAcc = 0;
+          spawn(0, Math.random() < 0.12 ? 'alert' : (Math.random() < 0.22 ? 'login' : 'access'));
+          if (boosting) spawn(0, Math.random() < 0.3 ? 'alert' : 'access');
+        }
+      }
+      for (var i = 0; i < pool.length; i++) {
+        var d = pool[i]; if (!d.busy) continue;
+        var e = edges[d.edge]; if (!e) { d.busy = false; d.el.setAttribute('opacity', '0'); continue; }
+        d.pos += d.speed * dt;
+        if (d.pos >= e.len) {
+          d.busy = false; d.el.setAttribute('opacity', '0');
+          pulseNode(e.node, d.kind);
+          (function (edge, kind) { if (edge + 1 < edges.length) setTimeout(function () { spawn(edge + 1, kind); }, 60); })(d.edge, d.kind);
+          continue;
+        }
+        var p = e.el.getPointAtLength(d.pos);
+        d.el.setAttribute('cx', p.x.toFixed(1)); d.el.setAttribute('cy', p.y.toFixed(1));
+      }
+    }
+
+    function pulseNode(idx, kind) {
+      var nodes = $$('.pipe .node'); var n = nodes[idx]; if (!n) return;
+      var cls = kind === 'alert' ? 'alert-pulse' : 'pulse';
+      n.classList.remove('pulse', 'alert-pulse'); void n.offsetWidth; n.classList.add(cls);
+      setTimeout(function () { n.classList.remove(cls); }, 800);
+    }
+
+    function start() { if (!timer) timer = setInterval(frame, 33); }
+    function stop() { if (timer) { clearInterval(timer); timer = null; } }
+
+    return {
+      init: init, layout: layout, start: start, stop: stop,
+      setEnabled: function (v) { enabled = v; if (v) start(); },
+      setRate: function (r) { rate = Math.max(0, Math.min(20, r)); },
+      burst: function (sec) { burstUntil = performance.now() + (sec || 1) * 1000; }
+    };
+  })();
+
+  // ---------------------------------------------------------------- 实验对比
+  var EXP_ORDER = ['E0_rule', 'E1_ocsvm', 'E2_iforest', 'E3_union', 'E4_weighted'];
+  var EXP_NAME = { E0_rule: 'E0 规则', E1_ocsvm: 'E1 OCSVM', E2_iforest: 'E2 IForest', E3_union: 'E3 并集', E4_weighted: 'E4 加权' };
+  var EXP_DESC = { E0_rule: '规则阈值（当前在线引擎）', E1_ocsvm: 'OCSVM 单模型', E2_iforest: 'IsolationForest 单模型', E3_union: '规则 OR 模型', E4_weighted: 'w1·c_rule + (1−w1)·s_model' };
+
+  function expFmt(v, d) { return (v == null || isNaN(Number(v))) ? '—' : Number(v).toFixed(d == null ? 3 : d); }
+
+  function loadExp() {
+    fetch('assets/live-exp-result.json', { cache: 'no-store' })
+      .then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
+      .then(function (j) { state.exp = j; renderExp(); if (state.data) renderPipeline(state.data); })
+      .catch(function (err) { var s = $('#expSub'); if (s) s.textContent = '实验对比结果未加载：' + ((err && err.message) || err); });
+  }
+
+  function drawExpChart() {
+    var E = state.exp; if (!E || !window.LDChart) return;
+    var el = $('#expChart'); if (!el) return;
+    var m = state.expMetric || 'f1';
+    var t = (E.results && E.results.test) || {};
+    var labels = EXP_ORDER.map(function (k) { return EXP_NAME[k] || k; });
+    var data = EXP_ORDER.map(function (k) { var mm = t[k] || {}; return mm[m] == null ? 0 : Number(mm[m]); });
+    var p = pal();
+    var color = m === 'alerts' ? p.red : (m === 'f1' ? p.green : p.cyan);
+    var nameMap = { f1: 'F1', precision: '精确率', recall: '召回率', alerts: '告警量' };
+    window.LDChart.grouped(el, { groups: labels, series: [{ name: nameMap[m] || m, data: data, color: color }], height: 245, showValue: true });
+    var ds = E.dataset || {};
+    var sub = $('#expChartSub');
+    if (sub) sub.textContent = 'test · ' + ds.split_counts.test + ' 窗口 / ' + ds.positives_by_split.test + ' 正样本 · ' + (nameMap[m] || m);
+  }
+
+  function renderExp() {
+    var E = state.exp; if (!E) return;
+    var ds = E.dataset || {}, t = (E.results && E.results.test) || {};
+    var e4 = t.E4_weighted || {}, e0 = t.E0_rule || {}, arr = E.arr || {}, win = E.fusion || {};
+    var best = E.best_single_by_validation_f1 || '', bn = t[best] || {};
+    var sub = $('#expSub');
+    if (sub) sub.innerHTML = '数据：本轮 lake events <b>' + num(ds.events) + '</b> 条（access ' + num(ds.access) + ' / login ' + num(ds.login) + '）→ <b>' + num(ds.windows) + '</b> 个 1 分钟窗口、<b>' + num(ds.positive_windows) + '</b> 个正样本；时间切分 train <b>' + ds.split_counts.train + '</b> / val <b>' + ds.split_counts.val + '</b> / test <b>' + ds.split_counts.test + '</b>。<br>' + esc(E.note || '') + ' 小样本复算，不能当作论文最终结论。';
+    if ($('#expBadgeValue')) $('#expBadgeValue').textContent = expFmt(e4.f1, 3);
+    if ($('#expBest')) $('#expBest').textContent = EXP_NAME[best] || best || '—';
+    if ($('#expBestD')) $('#expBestD').textContent = 'test F1 ' + expFmt(bn.f1, 3) + ' · 告警 ' + num(bn.alerts);
+    if ($('#expF1')) $('#expF1').textContent = expFmt(e4.f1, 3);
+    if ($('#expF1D')) $('#expF1D').textContent = 'P ' + expFmt(e4.precision, 3) + ' · R ' + expFmt(e4.recall, 3);
+    if ($('#expAlerts')) $('#expAlerts').textContent = num(arr.n_fused) + ' / ' + num(arr.n_best);
+    if ($('#expAlertsD')) $('#expAlertsD').textContent = 'E0 规则 ' + num(e0.alerts) + ' → E4 ' + num(e4.alerts) + ' 条';
+    var arrPct = ((Number(arr.arr || 0)) * 100).toFixed(1) + '%';
+    if ($('#expArr')) $('#expArr').textContent = arrPct;
+    if ($('#expArrD')) $('#expArrD').textContent = arr.arr_ge_40pct ? '达到 ≥40% 目标' : '未达 40% · 小样本';
+
+    var th = E.thresholds || {};
+    var params = [
+      ['数据', 'lake events <b>' + num(ds.events) + '</b>（access ' + num(ds.access) + ' / login ' + num(ds.login) + '）· <b>' + num(ds.windows) + '</b> 窗口 / 正 ' + num(ds.positive_windows)],
+      ['切分', 'train <b>' + ds.split_counts.train + '</b> / val <b>' + ds.split_counts.val + '</b> / test <b>' + ds.split_counts.test + '</b> · 正 ' + ds.positives_by_split.train + '/' + ds.positives_by_split.val + '/' + ds.positives_by_split.test],
+      ['阈值', 'ocsvm <b>' + expFmt(th.ocsvm, 2) + '</b> · iforest <b>' + expFmt(th.iforest, 2) + '</b> · union <b>' + expFmt(th.union_model, 2) + '</b> · fused <b>' + expFmt(th.fused_tau, 2) + '</b>'],
+      ['融合', 'w1 <b>' + win.w1 + '</b> · w2 <b>' + win.w2 + '</b> · tau <b>' + win.tau + '</b> · c_rule <b>' + win.c_rule + '</b>'],
+      ['最佳单引擎', '<b>' + esc(EXP_NAME[best] || best) + '</b> · test F1 <b>' + expFmt(bn.f1, 3) + '</b> · 告警 <b>' + num(bn.alerts) + '</b>']
+    ];
+    if ($('#expParams')) $('#expParams').innerHTML = params.map(function (x) { return kvRow(x[0], x[1]); }).join('');
+
+    if ($('#expBody')) {
+      $('#expBody').innerHTML = EXP_ORDER.map(function (k) {
+        var m = t[k] || {};
+        return '<tr class="' + (k === 'E4_weighted' ? 'lv-exp-row-best' : '') + '">' +
+          '<td class="mono">' + esc(EXP_NAME[k] || k) + '</td>' +
+          '<td>' + esc(EXP_DESC[k] || '') + '</td>' +
+          '<td class="lv-exp-table-num">' + num(m.alerts) + '</td>' +
+          '<td class="lv-exp-table-num">' + num(m.tp) + '</td>' +
+          '<td class="lv-exp-table-num">' + num(m.fp) + '</td>' +
+          '<td class="lv-exp-table-num">' + num(m.fn) + '</td>' +
+          '<td class="lv-exp-table-num">' + expFmt(m.precision, 3) + '</td>' +
+          '<td class="lv-exp-table-num">' + expFmt(m.recall, 3) + '</td>' +
+          '<td class="lv-exp-table-num">' + expFmt(m.f1, 3) + '</td>' +
+          '<td class="lv-exp-table-num">' + expFmt(m.auc, 3) + '</td></tr>';
+      }).join('');
+    }
+
+    var notes = [
+      ['结果说明', esc(E.note || '')],
+      ['样本量', '<b>' + num(ds.windows) + '</b> 个窗口；test 仅 <b>' + ds.split_counts.test + '</b> 个（正 ' + ds.positives_by_split.test + '）→ 指标方差大，只作演示。'],
+      ['在线引擎', 'MySQL alert 目前只有规则引擎；E1–E4 是离线复算，未写回 alert 表。'],
+      ['ARR', 'E4 ' + num(arr.n_fused) + ' 条 vs 最佳单引擎 ' + num(arr.n_best) + ' 条 → ARR <b>' + arrPct + '</b>；arr_ge_40pct=<b>' + arr.arr_ge_40pct + '</b>。'],
+      ['复现', '<code>experiments/live_20261225/</code> → <code>40_offline_experiment.py</code> → <code>offline_result.json</code> → <code>web/assets/live-exp-result.json</code>']
+    ];
+    if ($('#expNotes')) $('#expNotes').innerHTML = notes.map(function (x) { return kvRow(x[0], x[1]); }).join('') +
+      '<div class="lv-note">该结果把 truth 只按攻击 stage 匹配到 1 分钟窗口；normal truth 不当作正样本。分时间切分避免同窗口泄漏。</div>';
+    drawExpChart();
+  }
+
   // ---------------------------------------------------------------- 渲染总入口
   function renderAll(d) {
     renderKpis(d);
@@ -829,11 +1078,13 @@
         clearTimeout(timer); state.loading = false;
         if (!d || !d.ok) throw new Error((d && d.error) || 'API error');
         state.data = d; state.lastOK = Date.now(); state.lastError = '';
+        document.documentElement.removeAttribute('data-live-error');
         setLive(true);
         renderAll(d);
       })
       .catch(function (err) {
         clearTimeout(timer); state.loading = false; state.lastError = String(err && err.message || err);
+        document.documentElement.setAttribute('data-live-error', state.lastError);
         setLive(false);
       });
   }
@@ -849,6 +1100,7 @@
     if (state.data) setTimeout(function () { drawCharts(state.data); }, 40);
     if (name === 'geo') setTimeout(function () { applyGeoView(); updateGeoScale(); }, 60);
     if (name === 'exp') setTimeout(drawExpChart, 60);
+    if (name === 'pipeline') setTimeout(function () { Flow.layout(); }, 80);
     var curView = document.querySelector('.view.active'); if (curView) curView.scrollTop = 0;
     document.title = 'LogDet · ' + VIEW_TITLE[name];
     try { history.replaceState(null, '', location.pathname + location.search + '#' + name); } catch (e) {}
@@ -866,6 +1118,24 @@
       n.addEventListener('click', function () { switchView(n.getAttribute('data-view')); });
     });
     $('#btnRefresh').addEventListener('click', load);
+    $$('.pipe .node').forEach(function (n) {
+      n.addEventListener('click', function () {
+        state.pipeNode = n.getAttribute('data-node');
+        $$('.pipe .node').forEach(function (x) { x.classList.toggle('sel', x === n); });
+        renderNodeDetail(state.data);
+      });
+    });
+    var selPipeNode = document.querySelector('.pipe .node[data-node="site"]'); if (selPipeNode) selPipeNode.classList.add('sel');
+    if ($('#swFlow')) $('#swFlow').addEventListener('click', function () {
+      state.flowOn = !state.flowOn;
+      $('#swFlow').classList.toggle('on', state.flowOn);
+      Flow.setEnabled(state.flowOn);
+    });
+    if ($('#btnBurst')) $('#btnBurst').addEventListener('click', function () {
+      Flow.burst(1.5);
+      var b = this; b.textContent = '脉冲中…';
+      setTimeout(function () { b.textContent = '脉冲 1 秒'; }, 1500);
+    });
     if ($('#btnAuto')) $('#btnAuto').addEventListener('click', function () {
       state.auto = !state.auto;
       $('#btnAuto').textContent = state.auto ? '自动刷新' : '已暂停';
@@ -907,8 +1177,10 @@
     setInterval(function () { if (!document.hidden && state.auto) load(); }, 3000);
     window.addEventListener('resize', function () {
       if (state.data) setTimeout(function () { drawCharts(state.data); }, 160);
+      if (state.view === 'pipeline') setTimeout(function () { Flow.layout(); }, 160);
     });
     bindGeoControls();
+    Flow.init();
     load();
     loadExp();
     if (PARAMS.get('selftest')) runLiveSelfTest();
@@ -959,6 +1231,24 @@
     await _selftestWait(120);
     chk('定位本机 IP', $('#geoZoomVal') && parseFloat($('#geoZoomVal').textContent) > 1, $('#geoZoomVal') ? $('#geoZoomVal').textContent : '');
     chk('比例尺文本', $('#geoScaleTxt') && $('#geoScaleTxt').textContent.indexOf('km') >= 0, $('#geoScaleTxt') ? $('#geoScaleTxt').textContent : '');
+
+    var pipeNav = document.querySelector('.nav-item[data-view="pipeline"]');
+    if (pipeNav) pipeNav.click();
+    await _selftestWait(500);
+    var pa = document.querySelectorAll('#pipeSvg path');
+    chk('流水线弧线', pa.length >= 8, 'paths=' + pa.length);
+    chk('流水线粒子池', document.querySelectorAll('#pipeSvg .flow-dot').length >= 56, 'dots=' + document.querySelectorAll('#pipeSvg .flow-dot').length);
+    chk('流水线节点指标', $('#nKafka') && parseInt($('#nKafka').textContent.replace(/,/g, ''), 10) > 0, $('#nKafka') ? $('#nKafka').textContent : '');
+    var knode = document.querySelector('.pipe .node[data-node="kafka"]');
+    if (knode) knode.click();
+    await _selftestWait(100);
+    chk('节点点击详情', $('#nodeTitle') && $('#nodeTitle').textContent.indexOf('消息队列') >= 0 && $('#nodeKv').textContent.indexOf('web-access') >= 0, $('#nodeTitle') ? $('#nodeTitle').textContent : '');
+    var swf = $('#swFlow'); var wasOn = swf && swf.classList.contains('on');
+    if (swf) swf.click();
+    chk('动画开关', swf && swf.classList.contains('on') !== wasOn);
+    if (swf) swf.click();
+    if ($('#btnBurst')) $('#btnBurst').click();
+    chk('脉冲按钮', $('#btnBurst') && $('#btnBurst').textContent.indexOf('脉冲中') >= 0, $('#btnBurst') ? $('#btnBurst').textContent : '');
 
     var expNav = document.querySelector('.nav-item[data-view="exp"]');
     if (expNav) expNav.click();

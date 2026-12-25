@@ -33,6 +33,7 @@ except Exception:  # kafka-python 可选，缺了也能跑 MySQL 部分
 TZ = timezone(timedelta(hours=8))
 ARGS = None
 _kafka_cache = {"t": 0.0, "value": None}
+_kafka_prev = {"total": None, "t": 0.0}
 _GEO_LOCK = threading.Lock()
 _GEO_FIELDS = "status,message,country,countryCode,regionName,city,lat,lon,isp,org,as,query"
 
@@ -107,6 +108,15 @@ def _kafka_counts():
             out[key] = int(sum(consumer.end_offsets(tps).values()))
         out["total"] = int(out["access"] + out["login"])
         out["ok"] = True
+        now2 = time.time()
+        if _kafka_prev["total"] is not None and now2 > _kafka_prev["t"]:
+            out["rate_per_sec"] = round(max(0.0, (out["total"] - _kafka_prev["total"]) / (now2 - _kafka_prev["t"])), 2)
+            out["rate_window_sec"] = round(now2 - _kafka_prev["t"], 1)
+        else:
+            out["rate_per_sec"] = None
+            out["rate_window_sec"] = None
+        _kafka_prev["total"] = out["total"]
+        _kafka_prev["t"] = now2
     except Exception as exc:
         out["error"] = str(exc)
     finally:

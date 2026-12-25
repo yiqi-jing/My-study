@@ -327,17 +327,86 @@
 
       <!-- ================= 5. 数据流水线 ================= -->
       <section class="view" id="view-pipeline">
-        <div class="card lv-flow-card">
-          <div class="card-h"><h3>端到端数据流水线</h3><span class="sub">实时计数 · 箭头即流向</span></div>
-          <div class="card-b"><div id="pipeFlow" class="lv-flow"></div></div>
-        </div>
+
         <div class="card">
-          <div class="card-h"><h3>逐跳说明</h3><span class="sub">从靶站日志到本页的每一跳</span></div>
-          <div class="card-b" id="pipeList"></div>
+          <div class="card-h">
+            <h3>端到端数据流</h3>
+            <span class="sub">点击任一节点查看该环节的实时指标与配置</span>
+            <div class="right">
+              <span class="switch on" id="swFlow"><span class="tr"></span>动画</span>
+              <button class="btn ghost" id="btnBurst" title="仅加速粒子动画，不改变数据">脉冲 1 秒</button>
+            </div>
+          </div>
+
+          <div class="pipe-wrap">
+            <svg class="pipe-svg" id="pipeSvg"></svg>
+
+            <div class="pipe" id="pipeRow">
+              <div class="node" data-node="site">
+                <div class="node-top"><span class="node-ico">◉</span>业务站点</div>
+                <div class="node-metric" id="nSite">0<small>req/s</small></div>
+                <div class="node-sub">nginx → Flask :8080</div>
+              </div>
+              <div class="node" data-node="collect">
+                <div class="node-top"><span class="node-ico">⇥</span>日志采集</div>
+                <div class="node-metric" id="nCollect">0<small>line/s</small></div>
+                <div class="node-sub">tail_to_kafka · 2 路</div>
+              </div>
+              <div class="node" data-node="kafka">
+                <div class="node-top"><span class="node-ico">≣</span>消息队列</div>
+                <div class="node-metric" id="nKafka">0<small>条</small></div>
+                <div class="node-sub">web-access · web-login</div>
+              </div>
+              <div class="node" data-node="spark">
+                <div class="node-top"><span class="node-ico">◈</span>流式处理</div>
+                <div class="node-metric" id="nSpark">0<small>窗口</small></div>
+                <div class="node-sub">1min window · wm 2min</div>
+              </div>
+              <div class="node" data-node="engine">
+                <div class="node-top"><span class="node-ico">◆</span>双引擎判定</div>
+                <div class="node-metric" id="nEngine">0<small>alert</small></div>
+                <div class="node-sub">rule 在线 · model 未启</div>
+              </div>
+              <div class="node" data-node="store">
+                <div class="node-top"><span class="node-ico">▤</span>融合 · 存储</div>
+                <div class="node-metric" id="nStore">0<small>待复核</small></div>
+                <div class="node-sub">MySQL alert / chain</div>
+              </div>
+            </div>
+          </div>
         </div>
-        <div class="card" style="margin-top:12px">
-          <div class="card-h"><h3>实时状态</h3><span class="sub">来自 /api/live/overview</span></div>
-          <div class="card-b lv-kv" id="pipeStatus"></div>
+
+        <div class="pipe-detail">
+          <div class="card">
+            <div class="card-h"><h3 id="nodeTitle">环节详情</h3><span class="sub" id="nodeSubtitle">点击上方节点</span></div>
+            <div class="card-b">
+              <dl class="kv" id="nodeKv"></dl>
+            </div>
+          </div>
+          <div class="card">
+            <div class="card-h"><h3>最近告警</h3><span class="sub">MySQL alert · 最新 3 条</span></div>
+            <div class="card-b">
+              <div class="logbox" id="pipeLog">等待数据…</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="ov-grid-2" style="margin-top:12px">
+          <div class="card kpi accent-cyan">
+            <div class="lbl">总流量（Kafka 累计）</div>
+            <div class="val" id="pKpiTraffic">—<small>条</small></div>
+            <div class="foot"><span class="delta" id="pKpiTrafficD">—</span></div>
+          </div>
+          <div class="card kpi accent-violet">
+            <div class="lbl">本轮湖内窗口快照</div>
+            <div class="val" id="pKpiWindows">—<small>窗口</small></div>
+            <div class="foot"><span class="delta" id="pKpiWindowsD">—</span></div>
+          </div>
+          <div class="card kpi accent-green">
+            <div class="lbl">告警 / 攻击链</div>
+            <div class="val" id="pKpiAlerts">—</div>
+            <div class="foot"><span class="delta" id="pKpiAlertsD">—</span></div>
+          </div>
         </div>
       </section>
 
