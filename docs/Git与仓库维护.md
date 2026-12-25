@@ -36,7 +36,7 @@ VS Code 左侧“源代码管理”的**同步**按钮等价于 pull + push；�
 ## 容量规则（防止 GitHub 拒绝）
 
 - GitHub：**单文件 100 MB 硬拒绝**，50 MB 以上警告；建议仓库总大小 < 1 GB。
-- 当前：**11,420 个跟踪文件 / 417.6 MB**；最大 **44.9 MB**
+- 当前：约 **1.14 万个跟踪文件 / 418 MB**；最大 **44.9 MB**
   `assets/datasets/MNIST/raw/train-images-idx3-ubyte`，未触发警告。
 - 本地守门：`.githooks/pre-commit` 调 `scripts/check_repo_size.py --staged`；
   失败会挡下提交。当前已设置 `git config core.hooksPath .githooks`。
