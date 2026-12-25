@@ -1426,7 +1426,7 @@
     renderChains(d);
     renderPipeline(d);
     renderExp();
-    $('#pageSub').textContent = VIEW_SUB[state.view] + ' · 更新 ' + timeOnly(d.generated_at);
+    $('#pageSub').textContent = VIEW_SUB[state.view];
   }
 
   // ---------------------------------------------------------------- 拉数
@@ -1459,7 +1459,7 @@
     $$('.nav-item[data-view]').forEach(function (n) { n.classList.toggle('active', n.getAttribute('data-view') === name); });
     $$('.view').forEach(function (v) { v.classList.toggle('active', v.id === 'view-' + name); });
     $('#pageTitle').textContent = VIEW_TITLE[name];
-    $('#pageSub').textContent = VIEW_SUB[name] + (state.data ? ' · 更新 ' + timeOnly(state.data.generated_at) : '');
+    $('#pageSub').textContent = VIEW_SUB[name];
     if (state.data) setTimeout(function () { drawCharts(state.data); }, 40);
     if (name === 'geo') setTimeout(function () { applyGeoView(); updateGeoScale(); }, 60);
     if (name === 'exp') setTimeout(drawExpChart, 60);
@@ -1694,6 +1694,7 @@
     for (var w = 0; w < 40 && !(state.data && state.exp); w++) await _selftestWait(200);
     chk('KPI 数据加载', !!(state.data && state.data.alerts && state.data.kafka), state.data ? ('alerts=' + state.data.alerts.total + ' kafka=' + state.data.kafka.total) : 'no data');
     chk('总流量显示', $('#tTotal') && $('#tTotal').textContent.indexOf('—') < 0, $('#tTotal') ? $('#tTotal').textContent : '');
+    chk('副标题无更新时间', $('#pageSub') && $('#pageSub').textContent.indexOf('更新') < 0, $('#pageSub') ? $('#pageSub').textContent : '');
     var tieA = _sortCats([{ key: 'auth', n: 5 }, { key: 'brute', n: 5 }]).map(function (x) { return x.key; }).join(',');
     var tieB = _sortCats([{ key: 'brute', n: 5 }, { key: 'auth', n: 5 }]).map(function (x) { return x.key; }).join(',');
     chk('饼图并列顺序稳定', tieA === tieB && tieA === 'brute,auth', tieA + ' / ' + tieB);
