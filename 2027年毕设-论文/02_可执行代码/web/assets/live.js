@@ -34,7 +34,7 @@
   var VIEW_TITLE = { overview: '实时总览', geo: '溯源地图', alerts: '告警中心', chains: '攻击链溯源', dataset: 'CIC 数据基准', pipeline: '数据流水线', exp: '实验对比' };
   var VIEW_SUB = { overview: 'MySQL 在线 · 每 3 秒自动刷新', geo: 'GeoIP 归属 · 滚轮缩放 / 拖拽平移', alerts: 'logdet.alert · 告警明细', chains: 'attack_chain / chain_stage', dataset: '下载数据 · CICIDS2017 全量聚合', pipeline: '靶站 → Kafka → Spark → MySQL → 本屏', exp: '本轮数据离线复算 · 5 组配置 · 测试集指标' };
 
-  var state = { data: null, view: 'overview', loading: false, lastError: '', lastOK: 0, knownAlertIds: {}, geoBuilt: false, geoView: { k: 1, x: 0, y: 0 }, geoDrag: null, geoBound: false, geoTargetPoint: null, exp: null, expMetric: 'f1', prevTraffic: null, trafficDelta: 0, auto: true, pipeNode: 'site', flowOn: true };
+  var state = { data: null, view: 'overview', loading: false, lastError: '', lastOK: 0, knownAlertIds: {}, geoBuilt: false, geoView: { k: 1, x: 0, y: 0 }, geoDrag: null, geoBound: false, geoTargetPoint: null, geoSelected: null, exp: null, expMetric: 'f1', prevTraffic: null, trafficDelta: 0, auto: true, pipeNode: 'site', flowOn: true };
 
   function esc(s) {
     return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
@@ -379,6 +379,9 @@
       cmap[k].n += it.n;
     });
     var countries = Object.keys(cmap).map(function (k) { return cmap[k]; }).sort(function (a, b) { return b.n - a.n; });
+    var _selOk = false;
+    for (var _i = 0; _i < items.length; _i++) if (items[_i].ip === state.geoSelected) _selOk = true;
+    if (!_selOk) state.geoSelected = items.length ? items[0].ip : null;
     var nav = $("#navGeoCount"); if (nav) nav.textContent = items.length;
     $("#gKpiSources").innerHTML = items.length + '<small>个</small>';
     $("#gKpiSourcesD").textContent = items.length ? ("公网 IP · GeoIP: " + (g.source || "ip-api.com")) : "等待公网源告警";
@@ -406,11 +409,13 @@
     }).join("") : '<div class="lv-empty">暂无已定位来源</div>';
 
     $("#geoSources").innerHTML = items.length ? items.map(function (it) {
-      return '<div class="lv-geo-item"><span class="lv-geo-code">' + esc(it.countryCode || "--") + '</span>' +
+      return '<div class="lv-geo-item" data-geo-ip="' + esc(it.ip) + '" role="button" tabindex="0"><span class="lv-geo-code">' + esc(it.countryCode || "--") + '</span>' +
         '<div class="where"><b>' + esc(it.city || it.regionName || it.countryCode) + '</b>, ' + esc(it.country || "") +
         '<small>' + esc(it.ip) + ' · ' + esc(it.as || it.org || it.isp || "") + '</small></div>' +
         '<span class="n">' + num(it.n) + '</span></div>';
     }).join("") : '<div class="lv-empty">还没有可定位的公网来源</div>';
+    applyGeoSelection();
+    renderGeoDetail(d);
 
     var un = [];
     internal.forEach(function (x) { un.push('<span class="lv-inline-stage"><b>' + esc(x.ip) + '</b> × ' + num(x.n) + ' 条</span>'); });
@@ -424,10 +429,84 @@
       ["GeoIP 来源", "ip-api.com 按 src_ip 实时查询；结果缓存 node1 <b>live_geo_cache.json</b>（更新 " + esc(g.updated_at || "—") + "）"],
       ["演练源 IP", "10 个公网 IP 只通过 <b>X-Forwarded-For</b> 传入靶站（仅标日志源身份，不向外部 IP 发包）；nginx realip 写入 access.log"],
       ["本机 IP 位置", (t.ip ? "本机公网 IP <b>" + esc(t.ip) + "</b> " : "") + (t.city ? ("→ " + esc(t.city) + " / " + esc(t.regionName || "") + " / " + esc(t.country || "")) : "尚未取得") + " · <b>approx=true</b>（按本机出口公网 IP 的 GeoIP 估算）"],
-      ["底图", "Natural Earth 1:110m via world-atlas@2 (ISC) → 离线 <b>world-map.js</b>；中央经线 110°E，1000×509 viewBox"],
+      ["底图", "Natural Earth 1:110m via world-atlas@2 (ISC) → 离线 <b>world-map-live.js</b>；全球覆盖 · 中央经线 0° · 1000×547 viewBox"],
       ["未定位处理", "回环 / 内网 IP 不画地图、不编造归属；单列于左侧“未定位的告警源”"]
     ];
     $("#geoNotes").innerHTML = notes.map(function (r) { return kvRow(r[0], r[1]); }).join("");
+  }
+
+  function applyGeoSelection() {
+    var ip = state.geoSelected;
+    var root = document.querySelector('#geoMap');
+    if (root) root.classList.toggle('has-sel', !!ip);
+    var els = document.querySelectorAll('#geoMap [data-geo-ip], #geoSources [data-geo-ip]');
+    Array.prototype.forEach.call(els, function (el) { el.classList.toggle('sel', el.getAttribute('data-geo-ip') === ip); });
+  }
+
+  function renderGeoDetail(d) {
+    var box = $('#geoDetail'); if (!box) return;
+    var sub = $('#geoDetailSub');
+    var items = (d.geo && d.geo.items) || [];
+    var it = null;
+    for (var i = 0; i < items.length; i++) if (items[i].ip === state.geoSelected) it = items[i];
+    if (!it) { if (items.length) { state.geoSelected = items[0].ip; it = items[0]; } }
+    if (!it) {
+      box.innerHTML = '<div class="lv-empty">暂无可地理定位的来源</div>';
+      if (sub) sub.textContent = '点击地图上的弧线 / 来源点 / 右侧来源查看';
+      return;
+    }
+    var all = (d.recent_alerts || []);
+    var as = all.filter(function (a) { return a.src_ip === it.ip; });
+    var rc = {}, sc = { 1: 0, 2: 0, 3: 0, 4: 0 };
+    for (var j = 0; j < as.length; j++) {
+      var a = as[j];
+      if (a.rule_id) rc[a.rule_id] = (rc[a.rule_id] || 0) + 1;
+      sc[Number(a.severity || 2)] = (sc[Number(a.severity || 2)] || 0) + 1;
+    }
+    var rules = Object.keys(rc).map(function (k) { return { k: k, n: rc[k] }; }).sort(function (x, y) { return y.n - x.n; });
+    var ts = as.map(function (a) { return a.ts; }).sort();
+    var first = ts.length ? ts[0] : '—', last = ts.length ? ts[ts.length - 1] : '—';
+    var chs = ((d.chains && d.chains.latest) || []).filter(function (c) { return c.src_ip === it.ip; });
+    var located = 0; items.forEach(function (x) { located += (x.n || 0); });
+    var pct = located ? Math.round(100 * (it.n || 0) / located) : 0;
+
+    var h = '<div class="lv-gd-head">' +
+      '<div class="lv-gd-id"><span class="lv-geo-code">' + esc(it.countryCode || '--') + '</span>' +
+      '<div><b>' + esc(it.ip) + '</b><small>' + esc(it.city || '') + ' · ' + esc(it.regionName || '') + ' · ' + esc(it.country || '') + '</small></div></div>' +
+      '<div class="lv-gd-score"><span>告警数</span><b>' + num(it.n) + '</b></div>' +
+      '<div class="lv-gd-actions"><button class="btn ghost" data-geo-action="back">↑ 返回地图</button><button class="btn" data-geo-action="filter">在告警中心筛选该 IP</button></div>' +
+      '</div>';
+    h += '<div class="lv-gd-stats">' +
+      '<div class="lv-gd-stat"><span>占可定位告警</span><b>' + pct + '%</b></div>' +
+      '<div class="lv-gd-stat"><span>级别分布</span><b>P0 ' + (sc[1] || 0) + ' · P1 ' + (sc[2] || 0) + ' · P2 ' + (sc[3] || 0) + ' · P3 ' + (sc[4] || 0) + '</b></div>' +
+      '<div class="lv-gd-stat"><span>首次 → 最近告警</span><b>' + esc(timeOnly(first)) + ' → ' + esc(timeOnly(last)) + '</b></div>' +
+      '<div class="lv-gd-stat"><span>关联攻击链</span><b>' + num(chs.length) + ' 条' + (chs.length ? (' · 最高 ' + esc(chs[0].max_stage || '—')) : '') + '</b></div>' +
+      '</div>';
+    h += '<div class="lv-gd-cols">';
+    h += '<div class="lv-gd-col"><h4>GeoIP 归属</h4><dl class="lv-gd-kv">' +
+      '<dt>国家/地区</dt><dd>' + esc(it.country || '—') + ' (' + esc(it.countryCode || '—') + ')</dd>' +
+      '<dt>区域 / 城市</dt><dd>' + esc(it.regionName || '—') + ' / ' + esc(it.city || '—') + '</dd>' +
+      '<dt>坐标</dt><dd>' + fixed(it.lat, 2) + ', ' + fixed(it.lon, 2) + '</dd>' +
+      '<dt>ASN</dt><dd>' + esc(it.as || '—') + '</dd>' +
+      '<dt>组织 / ISP</dt><dd>' + esc(it.org || it.isp || '—') + '</dd>' +
+      '</dl></div>';
+    h += '<div class="lv-gd-col"><h4>规则命中（最近 ' + as.length + ' 条明细）</h4>';
+    if (rules.length) h += '<div class="lv-gd-rule">' + rules.map(function (r) { return '<span class="lv-gd-tag">' + esc(r.k) + ' <b>× ' + r.n + '</b></span>'; }).join('') + '</div>';
+    else h += '<div class="lv-gd-empty">该源不在最近 120 条告警明细内</div>';
+    if (as.length) h += '<div class="lv-gd-empty" style="margin-top:8px">最近一条：' + esc(as[0].ts) + ' · ' + esc(as[0].rule_id || '') + ' · P' + (Number(as[0].severity || 2) - 1) + '</div>';
+    h += '</div>';
+    h += '<div class="lv-gd-col"><h4>关联攻击链</h4>';
+    if (chs.length) {
+      chs.slice(0, 3).forEach(function (c) {
+        h += '<div class="lv-gd-chain"><b>' + esc(String(c.chain_uid).slice(0, 13)) + '…</b>' +
+          '<small>' + c.stage_count + ' 阶段 · max ' + esc(c.max_stage || '—') + ' · conf ' + fixed(c.confidence, 2) + ' · ' + (c.is_broken ? '断链' : '完整链') + '</small>' +
+          '<div class="seq">' + esc((c.stages || []).map(function (s) { return stageName(s.stage); }).join(' → ')) + '</div></div>';
+      });
+    } else h += '<div class="lv-gd-empty">该来源尚未进入攻击链</div>';
+    h += '</div></div>';
+
+    box.innerHTML = h;
+    if (sub) sub.textContent = '当前选中 · ' + it.ip + ' → 本机 IP（' + (d.geo.target ? (d.geo.target.city || '') : '') + '）· 点击其他路线切换';
   }
 
   function geoDistanceKm(a, b) {
@@ -559,10 +638,10 @@
     if (!state.geoBuilt) {
       var paths = [];
       Object.keys(W.countries).forEach(function (k) { paths.push('<path d="' + W.countries[k] + '"/>'); });
-      box.innerHTML = '<svg class="lv-geo-svg" viewBox="0 0 1000 509" preserveAspectRatio="xMidYMid meet" aria-label="全球攻击路线地图" role="img">' +
+      box.innerHTML = '<svg class="lv-geo-svg" viewBox="0 0 ' + (W.width || 1000) + ' ' + (W.height || 509) + '" preserveAspectRatio="xMidYMid meet" aria-label="全球攻击路线地图" role="img">' +
         '<defs><radialGradient id="lvGeoBg" cx="50%" cy="45%" r="70%">' +
         '<stop offset="0%" stop-color="rgba(34,211,238,.09)"/><stop offset="100%" stop-color="rgba(34,211,238,0)"/></radialGradient></defs>' +
-        '<rect x="0" y="0" width="1000" height="509" fill="url(#lvGeoBg)"/>' +
+        '<rect x="0" y="0" width="' + (W.width || 1000) + '" height="' + (W.height || 509) + '" fill="url(#lvGeoBg)"/>' +
         '<g class="lv-geo-land">' + paths.join("") + '</g>' +
         '<g id="geoPaths"></g><g id="geoTarget"></g><g id="geoPoints"></g></svg>';
       state.geoBuilt = true;
@@ -591,11 +670,12 @@
         var cy = Math.max(12, my - Math.max(16, dist * 0.20));
         var dd = "M" + sx.toFixed(1) + "," + sy.toFixed(1) + " Q" + mx.toFixed(1) + "," + cy.toFixed(1) + " " + tx.toFixed(1) + "," + ty.toFixed(1);
         var sw = (1.2 + Math.min(2.4, Math.log(it.n + 1) / Math.LN2 * 0.55)).toFixed(1);
-        arcs.push('<path class="lv-geo-arc" d="' + dd + '" stroke-width="' + sw + '"><title>' + esc(it.ip + " " + (it.city || "") + " · " + it.n + " 条告警") + '</title></path>');
+        arcs.push('<path class="lv-geo-arc" data-geo-ip="' + esc(it.ip) + '" d="' + dd + '" stroke-width="' + sw + '"><title>' + esc(it.ip + " " + (it.city || "") + " · " + it.n + " 条告警") + '</title></path>');
+        arcs.push('<path class="lv-geo-hit" data-geo-ip="' + esc(it.ip) + '" d="' + dd + '"/>');
       }
       var rr = 3 + Math.min(5, Math.sqrt(it.n) * 0.9);
-      pts.push('<circle class="lv-geo-src-ring" cx="' + sx.toFixed(1) + '" cy="' + sy.toFixed(1) + '" r="' + (rr + 3).toFixed(1) + '"/>');
-      pts.push('<circle class="lv-geo-src" cx="' + sx.toFixed(1) + '" cy="' + sy.toFixed(1) + '" r="' + rr.toFixed(1) + '"><title>' + esc(it.ip + " " + (it.city || "") + " · " + it.n + " 条") + '</title></circle>');
+      pts.push('<circle class="lv-geo-src-ring" data-geo-ip="' + esc(it.ip) + '" cx="' + sx.toFixed(1) + '" cy="' + sy.toFixed(1) + '" r="' + (rr + 3).toFixed(1) + '"/>');
+      pts.push('<circle class="lv-geo-src" data-geo-ip="' + esc(it.ip) + '" cx="' + sx.toFixed(1) + '" cy="' + sy.toFixed(1) + '" r="' + rr.toFixed(1) + '"><title>' + esc(it.ip + " " + (it.city || "") + " · " + it.n + " 条") + '</title></circle>');
 
       // 标签避让：尝试右侧/左侧 x 上方/下方，碰撞就换位置，实在放不下就不画（右侧榜单仍有详情）
       var text = it.city || it.countryCode || "";
@@ -610,7 +690,7 @@
         var hit = placed.some(function (q) { return !(lb[2] < q[0] || lb[0] > q[2] || lb[3] < q[1] || lb[1] > q[3]); });
         if (hit) continue;
         placed.push(lb);
-        labels.push('<text class="lv-geo-label" x="' + lx.toFixed(1) + '" y="' + ly.toFixed(1) + '">' + esc(text) + '</text>');
+        labels.push('<text class="lv-geo-label" data-geo-ip="' + esc(it.ip) + '" x="' + lx.toFixed(1) + '" y="' + ly.toFixed(1) + '">' + esc(text) + '</text>');
         break;
       }
     });
@@ -618,6 +698,7 @@
     if (ep) ep.innerHTML = arcs.join("");
     if (et) et.innerHTML = targetHtml;
     if (eq) eq.innerHTML = pts.join("") + labels.join("");
+    applyGeoSelection();
     applyGeoView();
   }
 
@@ -654,7 +735,7 @@
       var svg = box.querySelector("svg"); var r = svg ? svg.getBoundingClientRect() : null;
       if (!r || !r.width) return;
       var dx = (e.clientX - d.sx) * (1000 / state.geoView.k) / r.width;
-      var dy = (e.clientY - d.sy) * (509 / state.geoView.k) / r.height;
+      var dy = (e.clientY - d.sy) * ((window.LDWorldMap ? window.LDWorldMap.height : 509) / state.geoView.k) / r.height;
       state.geoView.x = d.vx - dx;
       state.geoView.y = d.vy - dy;
       applyGeoView();
@@ -1179,6 +1260,27 @@
       if (state.data) setTimeout(function () { drawCharts(state.data); }, 160);
       if (state.view === 'pipeline') setTimeout(function () { Flow.layout(); }, 160);
     });
+    function _pickGeo(e) {
+      var el = e.target && e.target.closest ? e.target.closest('[data-geo-ip]') : null;
+      if (!el) return;
+      state.geoSelected = el.getAttribute('data-geo-ip');
+      if (state.data) {
+        applyGeoSelection(); renderGeoDetail(state.data);
+        var dc = document.querySelector('#geoDetailCard');
+        if (dc && dc.scrollIntoView) dc.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      }
+    }
+    if ($('#geoMap')) $('#geoMap').addEventListener('click', _pickGeo);
+    if ($('#geoSources')) { $('#geoSources').addEventListener('click', _pickGeo); $('#geoSources').addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') _pickGeo(e); }); }
+    if ($('#geoDetail')) $('#geoDetail').addEventListener('click', function (e) {
+      var b = e.target && e.target.closest ? e.target.closest('[data-geo-action]') : null;
+      if (!b || !state.data) return;
+      if (b.getAttribute('data-geo-action') === 'back') { var vg = $('#view-geo'); if (vg) vg.scrollTop = 0; return; }
+      if ($('#alertSearch')) $('#alertSearch').value = state.geoSelected || '';
+      if ($('#sevFilter')) $('#sevFilter').value = 'all';
+      renderAlerts(state.data);
+      switchView('alerts');
+    });
     bindGeoControls();
     Flow.init();
     load();
@@ -1231,6 +1333,24 @@
     await _selftestWait(120);
     chk('定位本机 IP', $('#geoZoomVal') && parseFloat($('#geoZoomVal').textContent) > 1, $('#geoZoomVal') ? $('#geoZoomVal').textContent : '');
     chk('比例尺文本', $('#geoScaleTxt') && $('#geoScaleTxt').textContent.indexOf('km') >= 0, $('#geoScaleTxt') ? $('#geoScaleTxt').textContent : '');
+
+    var Wg = window.LDWorldMap; var oob = 0;
+    ((state.data && state.data.geo && state.data.geo.items) || []).forEach(function (it) {
+      var pp = Wg.project(it.lon, it.lat);
+      if (pp[0] < 0 || pp[0] > Wg.width || pp[1] < 0 || pp[1] > Wg.height) oob++;
+    });
+    chk('全图覆盖无出界', oob === 0, 'oob=' + oob);
+    chk('默认路线详情', $('#geoDetail') && $('#geoDetail').textContent.indexOf('GeoIP 归属') >= 0, $('#geoDetailSub') ? $('#geoDetailSub').textContent : '');
+    var srcs = document.querySelectorAll('#geoSources [data-geo-ip]'); var other = null;
+    for (var si = 0; si < srcs.length; si++) if (srcs[si].getAttribute('data-geo-ip') !== state.geoSelected) { other = srcs[si]; break; }
+    if (other) other.click();
+    await _selftestWait(200);
+    chk('点击切换路线', !!other && state.geoSelected === other.getAttribute('data-geo-ip') && $('#geoDetail').textContent.indexOf(state.geoSelected) >= 0, state.geoSelected);
+    chk('选中路线高亮', document.querySelectorAll('#geoMap .lv-geo-arc.sel').length === 1, 'sel=' + document.querySelectorAll('#geoMap .lv-geo-arc.sel').length);
+    var fbtn = $('#geoDetail [data-geo-action="filter"]');
+    if (fbtn) fbtn.click();
+    await _selftestWait(150);
+    chk('详情可跳告警筛选', document.querySelector('#view-alerts.active') && $('#alertSearch').value === state.geoSelected, $('#alertSearch') ? $('#alertSearch').value : '');
 
     var pipeNav = document.querySelector('.nav-item[data-view="pipeline"]');
     if (pipeNav) pipeNav.click();

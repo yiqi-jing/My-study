@@ -54,11 +54,12 @@ http://127.0.0.1:8765/live.html?theme=dark&api=http%3A%2F%2F192.168.88.151%3A876
 
 ## 溯源地图 / 本机 IP 位置
 
-- **底图**：Natural Earth 1:110m via world-atlas@2 (ISC)，离线 `assets/world-map.js`。
+- **底图**：Natural Earth 1:110m via world-atlas@2 (ISC)，离线 `assets/world-map-live.js`（**中央经线 0°、1000×547、全球覆盖**；旧 `world-map.js` 是 110°E，会裁掉美西 9.9.9.9，现仅保留给旧页）。
 - **来源归属**：API 的 `_geo_warm_loop` 按 `alert.src_ip` 调 ip-api.com 并把结果缓存到 node1 `/export/logdet/live_geo_cache.json`。回环/内网地址不画图，单列“未定位的告警源”。
 - **目标位置（本机 IP）**：本机公网出口 `171.37.72.54`（宿主机 ip-api.com 查询结果与 node1 一致）→ 广西柳州；`approx:true` 是 IP 地理估算，不是精确机房坐标。本机内网地址为 WLAN `172.23.68.95` / VMnet8 `192.168.88.1`。
 - **演练源**：`live_feed.py` 用 10 个公网 IP 作为 X-Forwarded-For 源身份（只写日志，不向这些 IP 发包）；nginx 配了 `set_real_ip_from 127.0.0.1; real_ip_header X-Forwarded-For;`。
 - **交互**：`[geoZoomIn]`、`[geoZoomOut]` 以视图中心缩放；滚轮以鼠标为锚点；放大后可拖拽平移；`geoReset` 回 1×；`geoLocate` 跳到本机 IP 3.2×；`geoZoomVal` 显示倍数；`geoScaleTxt/geoScaleCm` 动态比例尺；标签有简单碰撞避让。
+- **路线选中**：点地图上的弧线/源点，或右侧来源条目 → 高亮该弧线（其余变暗）→ 自动滚到“选中路线详情”：GeoIP、告警数/级别、首末时间、规则命中、关联链、本机 IP 位置，以及“在告警中心筛选该 IP”。也可从详情返回地图；默认选中第一条路线。
 
 ## 实验对比（本轮真实数据的小样本复算）
 
@@ -76,7 +77,7 @@ http://127.0.0.1:8765/live.html?theme=dark&api=http%3A%2F%2F192.168.88.151%3A876
 - 顶栏可切暗夜/明亮/纸感主题；全屏；**自动刷新**可暂停/恢复；**刷新**立即拉数。
 - **快捷键**：`1`–`7` 按侧栏顺序切视图；`R` 刷新；`F` 全屏。地址 hash 可直接打开视图（`#geo`、`#exp`…）。
 - 告警中心支持搜索与级别过滤；实验对比有指标 chip；地图支持缩放/拖拽。
-- 自测：`live.html?selftest=1` 会在页面内跑 20 项断言，把结果写进隐藏的 `#selftest-out` 与 `data-selftest`（用于 headless Edge `--dump-dom`）。
+- 自测：`live.html?selftest=1` 会在页面内跑 25 项断言，把结果写进隐藏的 `#selftest-out` 与 `data-selftest`（用于 headless Edge `--dump-dom`）。
 
 ## 数据来源
 
@@ -105,6 +106,7 @@ http://127.0.0.1:8765/live.html?theme=dark&api=http%3A%2F%2F192.168.88.151%3A876
 | `deploy/scripts/live_dashboard_api.py` | node1 API :8766（overview/alerts/chains/geo/health） |
 | `deploy/scripts/live_chain_updater.py` | node1 常驻链刷新（15s） |
 | `deploy/scripts/live_feed.py` | 自动演示流量（10 个 XFF 源 + normal↔all 循环） |
+| `web/tools/build_worldmap_live.py` + `assets/world-map-live.js` | 中心经线 0° 的全球覆盖底图（1000×547） |
 | `deploy/scripts/start_live_dashboard.ps1` + 根 `start_live_dashboard.bat` | 一键启动 |
 | `deploy/scripts/chains_to_mysql.py` / `groundtruth_to_mysql.py` | 幂等导入 |
 
@@ -118,6 +120,7 @@ http://127.0.0.1:8765/live.html?theme=dark&api=http%3A%2F%2F192.168.88.151%3A876
 - `screenshots/live-dataset-dark.png` CIC 数据基准
 - `screenshots/live-exp-dark.png` 实验对比
 - `screenshots/live-geo-light.png` 明亮主题 · 溯源地图
+- `screenshots/live-geo-detail-dark.png` 选中路线详情（1380 高窗口）
 
 ## 已知边界
 

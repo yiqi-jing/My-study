@@ -317,3 +317,53 @@ html[data-theme="paper"] .lv-geo-scale { background: rgba(255,255,255,.82); }
   .lv-flow { grid-template-columns: repeat(4, 1fr); gap: 10px; }
   .lv-flow-node::after { display: none; }
 }
+
+
+/* ===== 路线选中 / 详情 ===== */
+.lv-geo-arc { pointer-events: stroke; cursor: pointer; }
+.lv-geo-hit { fill: none; stroke: transparent; stroke-width: 16; pointer-events: stroke; cursor: pointer; }
+.lv-geo-src { cursor: pointer; }
+.lv-geo-src-ring { pointer-events: none; }
+.lv-geo-src:hover { stroke: #fff; stroke-width: 2; }
+#geoMap.has-sel .lv-geo-arc:not(.sel) { opacity: .20; }
+#geoMap.has-sel .lv-geo-src:not(.sel) { opacity: .42; }
+#geoMap.has-sel .lv-geo-src-ring:not(.sel) { opacity: .12; }
+#geoMap.has-sel .lv-geo-label:not(.sel) { opacity: .45; }
+.lv-geo-arc.sel { stroke: var(--amber) !important; stroke-width: 3 !important; opacity: 1; animation: none; }
+.lv-geo-src.sel { fill: var(--amber); stroke: #fff; stroke-width: 2; }
+.lv-geo-src-ring.sel { stroke: var(--amber); opacity: .9; r: 16; }
+.lv-geo-label.sel { fill: var(--amber); }
+.lv-geo-item { cursor: pointer; border-radius: 7px; padding-left: 4px; padding-right: 4px; }
+.lv-geo-item:hover { background: rgba(148,163,184,.07); }
+.lv-geo-item.sel { background: rgba(251,191,36,.09); box-shadow: inset 2px 0 0 var(--amber); }
+.lv-geo-detail-card { margin-top: 12px; }
+.lv-gd-head { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; padding-bottom: 10px; border-bottom: 1px solid var(--line); }
+.lv-gd-id { display: flex; align-items: center; gap: 10px; min-width: 330px; }
+.lv-gd-id > div > b { display: block; font-family: var(--mono); font-size: 16px; }
+.lv-gd-id > div > small { display: block; color: var(--muted); font-size: 11.5px; margin-top: 2px; }
+.lv-gd-score { margin-left: auto; text-align: right; }
+.lv-gd-score span { display: block; font-size: 10.5px; color: var(--dim); }
+.lv-gd-score b { font-family: var(--mono); font-size: 24px; color: var(--amber); }
+.lv-gd-actions { display: flex; gap: 6px; }
+.lv-gd-actions .btn { padding: 6px 10px; font-size: 11.5px; }
+.lv-gd-stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-top: 10px; }
+.lv-gd-stat { border: 1px solid var(--line); border-radius: 8px; padding: 7px 10px; min-width: 0; }
+.lv-gd-stat span { display: block; font-size: 10px; color: var(--dim); }
+.lv-gd-stat b { display: block; font-family: var(--mono); font-size: 12px; font-weight: 500; margin-top: 3px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.lv-gd-cols { display: grid; grid-template-columns: 1.05fr 1fr 1.2fr; gap: 16px; margin-top: 12px; }
+.lv-gd-col h4 { margin: 0 0 6px; font-size: 11px; font-weight: 600; color: var(--muted); letter-spacing: .3px; }
+.lv-gd-kv { display: grid; grid-template-columns: 64px 1fr; gap: 4px 10px; margin: 0; font-size: 11px; }
+.lv-gd-kv dt { color: var(--dim); }
+.lv-gd-kv dd { margin: 0; color: var(--text); font-family: var(--mono); overflow-wrap: anywhere; }
+.lv-gd-rule { display: flex; flex-wrap: wrap; gap: 5px; }
+.lv-gd-tag { display: inline-block; border: 1px solid var(--line); background: rgba(148,163,184,.06); border-radius: 5px; padding: 2px 6px; font-family: var(--mono); font-size: 10px; color: var(--muted); }
+.lv-gd-tag b { color: var(--text); font-weight: 500; }
+.lv-gd-chain { border-left: 2px solid var(--line-2); padding: 2px 0 2px 9px; margin-bottom: 7px; }
+.lv-gd-chain b { display: block; font-family: var(--mono); font-weight: 500; font-size: 11px; }
+.lv-gd-chain small { display: block; color: var(--dim); font-size: 10px; margin-top: 2px; font-family: var(--mono); }
+.lv-gd-chain .seq { color: var(--muted); font-size: 10.5px; margin-top: 2px; }
+.lv-gd-empty { color: var(--dim); font-size: 11px; }
+@media (max-width: 1200px) {
+  .lv-gd-cols { grid-template-columns: 1fr; }
+  .lv-gd-stats { grid-template-columns: repeat(2, 1fr); }
+}

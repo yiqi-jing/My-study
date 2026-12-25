@@ -207,7 +207,7 @@
           <div class="card">
             <div class="card-h">
               <h3>溯源地图 · 全球攻击路线</h3>
-              <span class="sub">Natural Earth 1:110m · GeoIP: ip-api.com · 滚轮缩放 / 拖拽平移</span>
+              <span class="sub">Natural Earth 1:110m · GeoIP: ip-api.com · 滚轮缩放 / 拖拽平移 · 点击路线看详情</span>
               <span class="lv-sub-legend">
                 <span><i style="background:var(--red)"></i>攻击源</span>
                 <span><i style="background:var(--cyan)"></i>本机 IP</span>
@@ -240,6 +240,11 @@
               <div id="geoSources" class="lv-geo-sources"></div>
             </div>
           </div>
+        </div>
+
+        <div class="card lv-geo-detail-card" id="geoDetailCard">
+          <div class="card-h"><h3>选中路线详情</h3><span class="sub" id="geoDetailSub">点击地图上的弧线 / 来源点 / 右侧来源查看</span></div>
+          <div class="card-b" id="geoDetail"><div class="lv-empty">点击任一来源查看该路线的告警明细</div></div>
         </div>
 
         <div class="ov-grid">
@@ -486,7 +491,7 @@
 
 <script src="assets/theme.js"></script>
 <script src="assets/charts.js"></script>
-<script src="assets/world-map.js"></script>
+<script src="assets/world-map-live.js"></script>
 <script src="assets/cicids-data.js"></script>
 <script src="assets/live.js"></script>
 </body>
