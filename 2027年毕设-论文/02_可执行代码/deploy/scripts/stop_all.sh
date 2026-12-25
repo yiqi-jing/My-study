@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# 运行位置：宿主机（WSL，单机路线 A）
 # 停止路线 A 的全部组件（不删数据）
 set -uo pipefail
 

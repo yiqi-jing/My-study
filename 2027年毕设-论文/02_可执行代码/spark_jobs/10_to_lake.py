@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+# 运行位置：VM1（三节点集群，上传后运行）/ 宿主机 WSL（单机 local）
 """
 入湖作业：两条流解析归一 -> Parquet 数据湖（按 dt/hour 分区）
 

@@ -1,4 +1,5 @@
-﻿# 链路冒烟：造流量 -> 看 Kafka -> 确认可消费
+﻿# 运行位置：宿主机（Windows + Docker Desktop，单机路线 B）
+# 链路冒烟：造流量 -> 看 Kafka -> 确认可消费
 # 这一步通过，说明 采集->解析->入队 正常，再去跑 Spark 作业
 $ErrorActionPreference = "Continue"
 Set-Location (Split-Path -Parent $PSScriptRoot)

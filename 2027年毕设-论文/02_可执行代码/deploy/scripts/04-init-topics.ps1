@@ -1,4 +1,5 @@
-﻿# 创建主题（幂等，可反复执行）
+﻿# 运行位置：宿主机（Windows + Docker Desktop，单机路线 B）
+# 创建主题（幂等，可反复执行）
 $ErrorActionPreference = "Stop"
 Set-Location (Split-Path -Parent $PSScriptRoot)
 

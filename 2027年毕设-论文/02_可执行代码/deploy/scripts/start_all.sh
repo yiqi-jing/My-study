@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# 运行位置：宿主机（WSL，单机路线 A）
 # 路线 A 一键启动：Kafka + MySQL + 站点 + nginx + 两个采集器
 # 用法：bash 02_可执行代码/deploy/scripts/start_all.sh
 set -uo pipefail

@@ -1,3 +1,4 @@
+# 运行位置：宿主机（生成离线世界地图数据）
 # -*- coding: utf-8 -*-
 """从 world-atlas (Natural Earth 110m) 生成离线世界地图数据 02_可执行代码/web/assets/world-map.js
 数据源: ../tools/countries-110m.json = world-atlas@2 countries-110m.json (ISC)

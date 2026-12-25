@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+# 运行位置：VM1（三节点集群，上传后运行）/ 宿主机 WSL（单机 local）
 """
 冒烟作业：确认 Spark 能连上 Kafka 并读到结构正确的信封。
 

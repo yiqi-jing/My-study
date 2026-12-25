@@ -1,4 +1,5 @@
-﻿# 环境自检：容器状态、主题、各表行数、日志是否在增长
+﻿# 运行位置：宿主机（Windows + Docker Desktop，单机路线 B）
+# 环境自检：容器状态、主题、各表行数、日志是否在增长
 $ErrorActionPreference = "Continue"
 Set-Location (Split-Path -Parent $PSScriptRoot)
 

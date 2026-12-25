@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
+# 运行位置：宿主机（读取 03_数据/CICIDS2017，生成网页快照）
 """从 03_数据/CICIDS2017 的 8 个官方 flow CSV 全量聚合，生成 02_可执行代码/web/assets/cicids-data.js。
 
 数据：CICIDS2017（Canadian Institute for Cybersecurity, University of New Brunswick）

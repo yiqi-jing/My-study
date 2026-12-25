@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# 运行位置：宿主机（WSL，单机路线 A）
 # 演示：四个攻击源并行，20 秒内在时间线上形成一条完整链
 # 用法：bash 02_可执行代码/deploy/scripts/demo_attack.sh [target]
 set -uo pipefail

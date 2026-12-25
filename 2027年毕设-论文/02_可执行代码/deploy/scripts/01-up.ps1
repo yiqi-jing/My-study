@@ -1,4 +1,5 @@
-﻿# 启动形态 A（全容器实验环境）
+﻿# 运行位置：宿主机（Windows + Docker Desktop，单机路线 B）
+# 启动形态 A（全容器实验环境）
 # 用法：pwsh -File .\scripts\01-up.ps1 [-Rebuild]
 param([switch]$Rebuild)
 

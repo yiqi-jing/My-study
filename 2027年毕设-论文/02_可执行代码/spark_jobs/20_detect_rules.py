@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+# 运行位置：VM1（三节点集群，上传后运行）/ 宿主机 WSL（单机 local）
 """
 规则检测基线（实验矩阵里的 E1：Rule-only）
 

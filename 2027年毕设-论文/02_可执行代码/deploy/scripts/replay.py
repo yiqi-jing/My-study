@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+# 运行位置：宿主机（WSL / 任意 Python 3）
 """
 日志回放器：把离线日志（AIT-LDS 的 Apache access.log、导出的 nginx 日志）
 按时间间隔压速回放到 Kafka 或本地目录，用于：

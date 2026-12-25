@@ -3,6 +3,51 @@
 > 这里是毕设的**可执行代码、配置和运行入口**，不是报告文件。
 > 报告与论文在 [`../01_报告与文档/`](../01_报告与文档/README.md)，原始数据在 [`../03_数据/`](../03_数据/README.md)。
 
+## 先看：按运行位置分类（2026-12-25）
+
+> **全部文件只在宿主机本目录保留一份，不提前上传。** 真正要跑三节点集群或独立靶机时，按下面清单从宿主机复制即可；不要上传 `web/`、`deploy/host/` 或运行时 `deploy/data/`。
+> 每个脚本/配置的第一行都加了 `运行位置：…` 注释，可直接搜索核对。
+
+### 宿主机运行（不用上传）
+
+| 位置 | 用途 | 入口 / 说明 |
+|---|---|---|
+| `web/index.html`、`web/architecture.html` | 可视化界面 | 宿主机浏览器直接打开（`web/assets`、`web/screenshots` 同目录） |
+| `web/tools/build_cicids_dataset.py`、`web/tools/build_worldmap.py` | 生成网页快照 / 世界地图 | 宿主机 Python 运行 |
+| `deploy/docker-compose.yml`、`deploy/.env.example` | 单机路线 B：Kafka、MySQL、site、nginx、Filebeat 全容器 | 宿主机 Docker Desktop |
+| `deploy/scripts/01-up.ps1` ~ `05-smoke.ps1` | 路线 B 启停、自检、建主题、冒烟 | 宿主机 PowerShell |
+| `deploy/scripts/start_all.sh`、`stop_all.sh`、`demo_attack.sh` | 单机路线 A（WSL 原生）启停 / 攻击演示 | 宿主机 WSL |
+| `deploy/scripts/sim_attacks.py`、`replay.py`、`alerts_to_mysql.py`、`tail_to_kafka.py` | 攻击模拟、日志回放、告警入库、轻量采集 | 宿主机 Python（WSL 优先） |
+| `deploy/host/` | 本机联调残留（nginx、venv、logs） | 宿主机自用，不上传 |
+
+> 路线 B 的 `deploy/site/`、`deploy/nginx/nginx.conf`、`deploy/filebeat/filebeat.yml`、`deploy/mysql/init/01-schema.sql` 会由 Docker Compose 在宿主机容器里运行。
+
+### 靶机运行（独立 target1，可选）
+
+| 文件 | 用途 | 复制到靶机后的调整 |
+|---|---|---|
+| `deploy/site/app.py` | Flask 靶站（主） | 按 07 手册放 `/opt/logdet/site/`，不用改业务逻辑 |
+| `deploy/nginx/nginx.local.conf` | nginx 反向代理 | 改监听 8080、日志到 `/var/log/logdet/...`、上游 `127.0.0.1:8000` |
+| `deploy/filebeat/filebeat.yml` | 主采集器 | 日志路径改 `/var/log/logdet/...`，`output.kafka` 改 `node1:9092` |
+| `deploy/scripts/tail_to_kafka.py` | 无 Filebeat 时的备采集器 | 加 `--bootstrap node1:9092` |
+| `deploy/scripts/sim_attacks.py` | 攻击流量 | 从宿主机执行 `--target http://192.168.88.160:8080` 即可，也可复制到靶机 |
+
+> 如果按 05 手册建议把靶站放在宿主机（`deploy/site/app.py` 由 WSL 或 Docker 跑），上表文件就都留在宿主机运行，不用另起 target1。
+
+### 上传 VM 运行（三节点集群）
+
+| 文件 / 目录 | 复制到 | 说明 |
+|---|---|---|
+| `deploy/cluster/preflight.sh` | node1、node2、node3 各一份 | 每台各跑一次 `bash preflight.sh --peers ...` |
+| `deploy/cluster/submit.sh` | VM1 | Spark 提交助手（会调用 `spark-submit`） |
+| `spark_jobs/`（`common.py` + 3 个作业） | VM1，与 `deploy/cluster/` 保持相对位置 | `submit.sh` 用 `../../spark_jobs` 找作业 |
+| `deploy/mysql/init/01-schema.sql` | VM1 | 导入 MySQL 建表（9 张表） |
+
+> **相对位置不能变**：上传到 VM1 后要保留 `02_可执行代码/deploy/cluster/submit.sh` 和 `02_可执行代码/spark_jobs/` 的兄弟关系（`submit.sh` 默认的 `JOBS_DIR` 是 `../../spark_jobs`）。
+> `spark_jobs/` 在单机 WSL 的 local 模式下也直接在宿主机运行；只有上三节点集群时才需要上传 VM。
+
+详细步骤见 [05-三节点集群部署手册](../../_archive/2027年毕设-论文/99_归档/2026-12-25_docs_Markdown原件/05-三节点集群部署手册.md) 与 [07-靶机与Web日志搭建流程](../../_archive/2027年毕设-论文/99_归档/2026-12-25_docs_Markdown原件/07-靶机与Web日志搭建流程.md)。
+
 以下命令默认当前目录为工作区根 `F:\My-study\2027年毕设-论文`。
 
 ## 目录结构

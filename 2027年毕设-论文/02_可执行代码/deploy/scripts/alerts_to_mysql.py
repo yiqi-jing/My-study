@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+# 运行位置：宿主机（能连到 VM1:3306 时；单机时本机）
 """
 告警落地：Kafka(alert-events) -> MySQL(alert)
 

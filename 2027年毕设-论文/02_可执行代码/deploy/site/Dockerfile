@@ -1,3 +1,4 @@
+# 运行位置：宿主机（Docker Desktop 单机路线 B，容器构建）
 FROM python:3.11-slim
 
 ENV PYTHONUNBUFFERED=1 \
