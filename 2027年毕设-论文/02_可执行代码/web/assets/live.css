@@ -367,3 +367,21 @@ html[data-theme="paper"] .lv-geo-scale { background: rgba(255,255,255,.82); }
   .lv-gd-cols { grid-template-columns: 1fr; }
   .lv-gd-stats { grid-template-columns: repeat(2, 1fr); }
 }
+
+
+/* ===== 顶栏标题区：标题 / 介绍双行，不再被右侧状态挤压 ===== */
+.topbar { flex-wrap: wrap; row-gap: 6px; }
+.lv-flex {
+  display: flex; flex-direction: column; align-items: flex-start; justify-content: center;
+  gap: 1px; min-width: 0; flex: 0 1 auto;
+}
+.lv-flex .page-title { white-space: nowrap; line-height: 1.22; }
+.lv-flex .page-sub {
+  margin-left: 0; line-height: 1.25; white-space: nowrap;
+  max-width: 100%; overflow: hidden; text-overflow: ellipsis;
+}
+.status { margin-left: auto; flex-wrap: wrap; justify-content: flex-end; row-gap: 5px; }
+@media (max-width: 1180px) {
+  .lv-flex { flex: 1 1 100%; }
+  .status { flex: 1 1 100%; justify-content: flex-start; margin-left: 0; }
+}
