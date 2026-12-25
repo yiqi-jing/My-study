@@ -148,6 +148,7 @@ http://127.0.0.1:8765/live.html?theme=dark&api=http%3A%2F%2F192.168.88.151%3A876
 | `deploy/scripts/live_feed.py` | 自动演示流量（24 个 XFF 源：10 scan / 6 inject / 6 brute_fail / 2 all；种子后 normal → 轮转 scan/inject/brute_fail） |
 | `deploy/scripts/live_web_server.py` | 宿主机 8765：静态页 + `POST /api/live/burst` / `GET /api/live/burst/status|config` |
 | `deploy/scripts/live_burst.py` | “脉冲 1 秒”：1 秒内 152 个混合攻击请求（4 scan×30 + 2 inject×12 + 1 brute×8），不发成功登录 |
+| `deploy/scripts/clean_logdet_db.py` / `clean_live_data.ps1` + 根 `clean_live_data.bat` | 清空 MySQL 运行表（默认 dry-run，`-Execute` 先 mysqldump 备份；保留 suppression_rule） |
 | `web/tools/build_worldmap_live.py` + `assets/world-map-live.js` | 中心经线 0° 的全球覆盖底图（1000×547） |
 | `deploy/scripts/start_live_dashboard.ps1` + 根 `start_live_dashboard.bat` | 一键启动 |
 | `deploy/scripts/chains_to_mysql.py` / `groundtruth_to_mysql.py` | 幂等导入 |
@@ -165,6 +166,23 @@ http://127.0.0.1:8765/live.html?theme=dark&api=http%3A%2F%2F192.168.88.151%3A876
 - `screenshots/live-exp-dark.png` 实验对比
 - `screenshots/live-geo-light.png` 明亮主题 · 溯源地图
 - `screenshots/live-geo-detail-dark.png` 选中路线详情（中英地名；CDP 滚动到详情，含 `Germany (DE) 德国` / `Falkenstein 法尔肯施泰因`）
+
+## 清理 / 重置 MySQL 数据（可选）
+
+清理后从零重跑实时演示（只清 MySQL 运行数据，不清 Kafka/HDFS/日志）：
+
+```powershell
+# 先停掉 live dashboard 的所有任务：宿主机 live_feed / live_web_server / tailer / Flask / nginx；
+# node1 的 live_dashboard_api / alerts_to_mysql / live_chain_updater（以及两个 YARN 流作业）。
+powershell -NoProfile -ExecutionPolicy Bypass -File 02_可执行代码\deploy\scripts\clean_live_data.ps1            # dry-run
+powershell -NoProfile -ExecutionPolicy Bypass -File 02_可执行代码\deploy\scripts\clean_live_data.ps1 -Execute  # 备份后清空
+```
+
+- 也可以双击根目录 `clean_live_data.bat`（只跑 dry-run）；加参数 `-Execute` 才清。
+- 会 TRUNCATE 8 张运行表：`review`、`incident`、`chain_stage`、`attack_chain`、`alert`、`groundtruth_event`、`kpi_daily`、`model_version`；**保留 `suppression_rule` 的 5 条默认配置**（要一起清加 `-IncludeConfig`）及视图。
+- 执行前默认先 `mysqldump` 到 `/export/logdet/backups/logdet_before_clean_<时间>.sql`（同目录有 `.counts.json` 行数台账）；`-NoBackup` 可跳过（不推荐）；`-Force` 可忽略“服务仍在跑”的检查。
+- 不清 Kafka topic、HDFS lake/alert、宿主机日志与 geo 缓存；重启后沿用已提交的 Kafka consumer offset，不要把加载器重置到 earliest，否则旧 `alert-events` 会重新灌入。
+- **注意**：`start_live_dashboard.ps1` 第 2 步目前仍会幂等导入旧 `self-demo` 真值（116 条）与 `chains_demo_20261225/chains.json`；清理后若要彻底全新开始（真值也保持 0），启动前需知悉这一点（链会被 updater prune，真值 116 不会）。下次可把该步改为可开关。
 
 ## 已知边界
 
