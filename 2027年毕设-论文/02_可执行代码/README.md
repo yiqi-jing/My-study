@@ -5,7 +5,7 @@
 
 ## 先看：按运行位置分类（2026-12-25）
 
-> **全部文件只在宿主机本目录保留一份，不提前上传。** 真正要跑三节点集群或独立靶机时，按下面清单从宿主机复制即可；不要上传 `web/`、`deploy/host/` 或运行时 `deploy/data/`。
+> **全部文件只在宿主机本目录保留一份，不提前上传。** 你的环境里**靶机就是宿主机**（同一台机器，不另设 target1 / 192.168.88.160）；只有三节点集群需要用的部分以后复制到 VM。不要上传 `web/`、`deploy/host/` 或运行时 `deploy/data/`。
 > 每个脚本/配置的文件头都加了 `运行位置：…` 注释，可直接搜索核对。
 
 ### 宿主机运行（不用上传）
@@ -22,17 +22,17 @@
 
 > 路线 B 的 `deploy/site/`、`deploy/nginx/nginx.conf`、`deploy/filebeat/filebeat.yml`、`deploy/mysql/init/01-schema.sql` 会由 Docker Compose 在宿主机容器里运行。
 
-### 靶机运行（独立 target1，可选）
+### 靶机运行（靶机 = 你的宿主机）
 
-| 文件 | 用途 | 复制到靶机后的调整 |
+| 文件 | 用途 | 宿主机运行说明 |
 |---|---|---|
-| `deploy/site/app.py` | Flask 靶站（主） | 按 07 手册放 `/opt/logdet/site/`，不用改业务逻辑 |
-| `deploy/nginx/nginx.local.conf` | nginx 反向代理 | 改监听 8080、日志到 `/var/log/logdet/...`、上游 `127.0.0.1:8000` |
-| `deploy/filebeat/filebeat.yml` | 主采集器 | 日志路径改 `/var/log/logdet/...`，`output.kafka` 改 `node1:9092` |
-| `deploy/scripts/tail_to_kafka.py` | 无 Filebeat 时的备采集器 | 加 `--bootstrap node1:9092` |
-| `deploy/scripts/sim_attacks.py` | 攻击流量 | 从宿主机执行 `--target http://192.168.88.160:8080` 即可，也可复制到靶机 |
+| `deploy/site/app.py` | Flask 靶站（主） | 在宿主机 WSL 或 Docker 里运行，不用改业务逻辑 |
+| `deploy/nginx/nginx.local.conf` | nginx 反向代理 | WSL 单机路线 A 配置（监听 8080，反代 `127.0.0.1:8000`） |
+| `deploy/filebeat/filebeat.yml` | 主采集器 | Docker Desktop 路线 B 的 Filebeat 容器配置（compose 内输出到 `kafka:29092`） |
+| `deploy/scripts/tail_to_kafka.py` | 无 Filebeat 时的备采集器 | WSL 路线 A 的轻量采集器（本机运行） |
+| `deploy/scripts/sim_attacks.py` | 攻击流量 | 本机攻击源，`--target http://127.0.0.1:8080` |
 
-> 如果按 05 手册建议把靶站放在宿主机（`deploy/site/app.py` 由 WSL 或 Docker 跑），上表文件就都留在宿主机运行，不用另起 target1。
+> **靶机就是宿主机**：上表文件都在本机运行，不需要复制，也没有单独的 target1。
 
 ### 上传 VM 运行（三节点集群）
 
@@ -47,6 +47,8 @@
 > `spark_jobs/` 在单机 WSL 的 local 模式下也直接在宿主机运行；只有上三节点集群时才需要上传 VM。
 
 详细步骤见 [05-三节点集群部署手册](../../_archive/2027年毕设-论文/99_归档/2026-12-25_docs_Markdown原件/05-三节点集群部署手册.md) 与 [07-靶机与Web日志搭建流程](../../_archive/2027年毕设-论文/99_归档/2026-12-25_docs_Markdown原件/07-靶机与Web日志搭建流程.md)。
+
+> 注：归档的 07 手册按“独立第 4 台 VM（192.168.88.160）”编写；你的实际**靶机 = 宿主机**，按本页分类即可，忽略其中单独 target1 的设定。
 
 以下命令默认当前目录为工作区根 `F:\My-study\2027年毕设-论文`。
 

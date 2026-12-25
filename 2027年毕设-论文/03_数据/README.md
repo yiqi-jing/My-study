@@ -61,5 +61,5 @@ of intrusion detection systems[J]. IEEE Transactions on Dependable and Secure Co
 
 ## 3. 自建 Web 日志
 
-不是现成数据集：需要部署靶机（nginx + Flask），用正常流量 + 扫描/爆破/越权/注入脚本生成；
+不是现成数据集：需要部署靶机（就是宿主机；nginx + Flask），用正常流量 + 扫描/爆破/越权/注入脚本生成；
 对应 `../../_archive/2027年毕设-论文/99_归档/2026-12-25_docs_Markdown原件/07-靶机与Web日志搭建流程.md`。待靶站搭好后再产出。
