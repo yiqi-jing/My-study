@@ -123,7 +123,7 @@ python -m pip install -U pip
 - `.vscode/launch.json` 的 GDB 调试同样分 Windows / Linux。
 - 终端默认 profile 分开设置：Windows = PowerShell，Linux = bash。
 - 机器专属路径（Java JDK、R、CMake、额外 PATH）放在**用户级** settings，不进仓库；见 docs 说明。
-- 推荐扩展见 `.vscode/extensions.json`；根目录 `.vscode` 已取代旧的子目录 Windows-only 配置。
+- 推荐扩展见 `.vscode/extensions.json`；扩展取舍（核心/可选/已清冗余）见 [docs/VS Code扩展整理.md](docs/VS%20Code扩展整理.md)；根目录 `.vscode` 已取代旧的子目录 Windows-only 配置。
 
 ### 编码和换行
 

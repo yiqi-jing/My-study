@@ -1,16 +1,20 @@
 {
     "recommendations": [
         "ms-python.python",
-        "ms-python.vscode-pylance",
         "ms-toolsai.jupyter",
-        "ms-vscode.cpptools",
-        "redhat.java",
+        "ms-vscode.cpptools-extension-pack",
+        "vscjava.vscode-java-pack",
         "reditorsupport.r",
-        "dbaeumer.vscode-eslint",
+        "leetcode.vscode-leetcode",
         "eamodio.gitlens",
         "github.vscode-pull-request-github",
-        "leetcode.vscode-leetcode",
-        "ms-vscode.cmake-tools"
+        "mechatroner.rainbow-csv",
+        "cweijan.vscode-database-client2",
+        "ms-vscode-remote.remote-ssh",
+        "huawei-developer.arkts-language-client",
+        "ms-ceintl.vscode-language-pack-zh-hans"
     ],
-    "unwantedRecommendations": []
+    "unwantedRecommendations": [
+        "ms-edgedevtools.vscode-edge-devtools"
+    ]
 }
