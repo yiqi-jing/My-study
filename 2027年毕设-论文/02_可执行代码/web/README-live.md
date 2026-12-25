@@ -115,7 +115,8 @@ http://127.0.0.1:8765/live.html?theme=dark&api=http%3A%2F%2F192.168.88.151%3A876
 - 顶栏可切暗夜/明亮/纸感主题；全屏；**自动刷新**可暂停/恢复；**刷新**立即拉数。
 - **快捷键**：`1`–`7` 按侧栏顺序切视图；`R` 刷新；`F` 全屏。地址 hash 可直接打开视图（`#geo`、`#exp`…）。
 - 告警中心支持搜索与级别/类别筛选，计数卡与规则、类别、来源分布可点击筛选；实验对比有指标 chip；地图支持缩放/拖拽。
-- 自测：`live.html?selftest=1` 会在页面内跑 36 项断言，把结果写进隐藏的 `#selftest-out` 与 `data-selftest`（用于 headless Edge `--dump-dom`）。
+- 攻击链视图用 flex 精确填满可用高度：`#view-chains` 外层不滚，`#chainList` 不再自己滚；只有左侧 `.card-b` 一个滚动条（1680/1850 宽实测）。
+- 自测：`live.html?selftest=1` 会在页面内跑 37 项断言，把结果写进隐藏的 `#selftest-out` 与 `data-selftest`（用于 headless Edge `--dump-dom`）。
 
 ## 数据来源
 

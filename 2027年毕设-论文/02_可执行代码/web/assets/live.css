@@ -466,3 +466,10 @@ html[data-theme="paper"] .lv-geo-scale { background: rgba(255,255,255,.82); }
 .lv-burst-note.done { border-color: rgba(52,211,153,.45); background: rgba(52,211,153,.06); }
 .lv-burst-note.error { border-color: rgba(248,113,113,.5); color: var(--red); }
 #btnBurst[disabled] { opacity: .55; cursor: progress; }
+
+
+/* ===== 攻击链视图：外层不滚，只留左链列表所在 .card-b 一个滚动容器 ===== */
+#view-chains.active { display: flex; flex-direction: column; overflow: hidden; }
+#view-chains > .chain-grid { flex: 1 1 0; min-height: 0; grid-template-rows: minmax(0, 1fr); }
+#view-chains .chain-grid > .card { min-height: 0; }
+#view-chains .chain-list { max-height: none; overflow: visible; }

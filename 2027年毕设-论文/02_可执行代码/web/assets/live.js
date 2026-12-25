@@ -1733,6 +1733,10 @@
     await _selftestWait(250);
     chk('链列表', document.querySelectorAll('#chainList .chain-item').length > 0, 'items=' + document.querySelectorAll('#chainList .chain-item').length);
     chk('链时间线 4 阶段', document.querySelectorAll('#chainTimeline .stage').length === 4, 'stages=' + document.querySelectorAll('#chainTimeline .stage').length);
+    var vcEl = $('#view-chains');
+    var chSc = Array.prototype.filter.call(document.querySelectorAll('#view-chains *'), function (el) { var cc = getComputedStyle(el); return /(auto|scroll)/.test(cc.overflowY) && el.scrollHeight > el.clientHeight + 2; });
+    var chWide = window.innerWidth >= 1100;
+    chk('链视图单滚动', !!vcEl && getComputedStyle(vcEl).overflowY === 'hidden' && getComputedStyle($('#chainList')).overflowY === 'visible' && (!chWide || (vcEl.scrollHeight <= vcEl.clientHeight + 1 && chSc.length === 1)), 'scrollables=' + chSc.length + ' view=' + (vcEl ? vcEl.scrollHeight + '/' + vcEl.clientHeight : '?') + ' w=' + window.innerWidth);
     var c8 = null;
     document.querySelectorAll('#chainList .chain-item').forEach(function (el) { if (!c8 && el.textContent.indexOf('8.8.8.8') >= 0) c8 = el; });
     if (c8) c8.click();
