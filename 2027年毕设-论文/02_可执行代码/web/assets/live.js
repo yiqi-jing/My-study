@@ -35,6 +35,41 @@
   var VIEW_TITLE = { overview: '实时总览', geo: '溯源地图', alerts: '告警中心', chains: '攻击链溯源', dataset: 'CIC 数据基准', pipeline: '数据流水线', exp: '实验对比' };
   var VIEW_SUB = { overview: 'MySQL 在线 · 每秒自动刷新', geo: 'GeoIP 归属 · 滚轮缩放 / 拖拽平移', alerts: 'logdet.alert · 告警明细', chains: 'attack_chain / chain_stage', dataset: '下载数据 · CICIDS2017 全量聚合', pipeline: '靶站 → Kafka → Spark → MySQL → 本屏', exp: '本轮数据离线复算 · 5 组配置 · 测试集指标' };
 
+  // GeoIP 英文 -> 中文（溯源地图详情展示；未知只显示英文，不编造）
+  var GEO_COUNTRY_ZH = {
+    'United States': '美国', 'Australia': '澳大利亚', 'Russia': '俄罗斯', 'Japan': '日本', 'Brazil': '巴西',
+    'South Africa': '南非', 'Germany': '德国', 'Switzerland': '瑞士', 'Cyprus': '塞浦路斯', 'Canada': '加拿大',
+    'Poland': '波兰', 'South Korea': '韩国', 'China': '中国', 'The Netherlands': '荷兰', 'Netherlands': '荷兰',
+    'Sweden': '瑞典', 'Pakistan': '巴基斯坦', 'Hong Kong': '中国香港',
+    'United Kingdom': '英国', 'France': '法国', 'Singapore': '新加坡', 'India': '印度', 'Spain': '西班牙',
+    'Italy': '意大利', 'Mexico': '墨西哥', 'Argentina': '阿根廷', 'Turkey': '土耳其', 'Indonesia': '印度尼西亚',
+    'Vietnam': '越南', 'Thailand': '泰国', 'Malaysia': '马来西亚', 'Ukraine': '乌克兰', 'Czechia': '捷克',
+    'Austria': '奥地利', 'Ireland': '爱尔兰', 'Finland': '芬兰', 'Norway': '挪威', 'Denmark': '丹麦',
+    'Belgium': '比利时', 'Portugal': '葡萄牙', 'Greece': '希腊', 'Israel': '以色列', 'Egypt': '埃及',
+    'Nigeria': '尼日利亚', 'Kenya': '肯尼亚', 'Chile': '智利', 'Colombia': '哥伦比亚', 'New Zealand': '新西兰',
+    'Taiwan': '中国台湾', 'Macao': '中国澳门', 'Romania': '罗马尼亚', 'Bulgaria': '保加利亚', 'Iran': '伊朗',
+    'Saudi Arabia': '沙特阿拉伯', 'United Arab Emirates': '阿联酋'
+  };
+  var GEO_REGION_ZH = {
+    'Saxony': '萨克森州', 'Shandong': '山东省', 'Islamabad': '伊斯兰堡', 'São Paulo': '圣保罗州', 'Sao Paulo': '圣保罗州',
+    'Seoul': '首尔特别市', 'New South Wales': '新南威尔士州', 'Virginia': '弗吉尼亚州', 'Ontario': '安大略省',
+    'Beijing': '北京市', 'California': '加利福尼亚州', 'Kanagawa': '神奈川县', 'Limassol District': '利马索尔区',
+    'Stockholm County': '斯德哥尔摩省', 'Queensland': '昆士兰州', 'Tokyo': '东京都', 'Moscow': '莫斯科',
+    'Mazovia': '马佐夫舍省', 'North Holland': '北荷兰省', 'Bern': '伯尔尼州', 'Kwai Tsing District': '葵青区',
+    'Western Cape': '西开普省', 'Guangxi': '广西壮族自治区'
+  };
+  var GEO_CITY_ZH = {
+    'Falkenstein': '法尔肯施泰因', 'Jinan': '济南', 'Islamabad': '伊斯兰堡', 'São Paulo': '圣保罗', 'Sao Paulo': '圣保罗',
+    'Seoul': '首尔', 'St Leonards': '圣伦纳兹', 'Ashburn': '阿什本', 'Toronto': '多伦多', 'Beijing': '北京',
+    'San Jose': '圣何塞', 'Berkeley': '伯克利', 'Jongno-gu': '钟路区', 'Fujisawa': '藤泽', 'Limassol': '利马索尔',
+    'Solna': '索尔纳', 'South Brisbane': '南布里斯班', 'Chiyoda City': '千代田区', 'Chiyoda': '千代田区',
+    'Moscow': '莫斯科', 'Warsaw': '华沙', 'Amsterdam': '阿姆斯特丹', 'Bern': '伯尔尼', 'Kwai Chung': '葵涌',
+    'Cape Town': '开普敦', 'Liuzhou': '柳州',
+    'New York': '纽约', 'San Francisco': '旧金山', 'Los Angeles': '洛杉矶', 'London': '伦敦', 'Paris': '巴黎',
+    'Tokyo': '东京', 'Singapore': '新加坡', 'Hong Kong': '香港', 'Taipei': '台北', 'Shanghai': '上海',
+    'Shenzhen': '深圳', 'Guangzhou': '广州', 'Hangzhou': '杭州'
+  };
+
   var state = { data: null, view: 'overview', loading: false, lastError: '', lastOK: 0, knownAlertIds: {}, geoBuilt: false, geoView: { k: 1, x: 0, y: 0 }, geoDrag: null, geoBound: false, geoTargetPoint: null, geoSelected: null, selChain: null, alertRule: null, alertCat: null, exp: null, expMetric: 'f1', prevTraffic: null, trafficDelta: 0, auto: true, pipeNode: 'site', flowOn: true, bursting: false, burstPromise: null };
 
   function esc(s) {
@@ -54,6 +89,9 @@
   function hm(ts) { return String(ts || '').slice(11, 16); }
   function stageName(s) { return STAGE_CN[s] || s || '—'; }
   function catName(c) { return CAT_CN[c] || c || '—'; }
+  function _geoZh(en, map) { return en && map ? (map[en] || '') : ''; }
+  function _geoPair(en, map) { var z = _geoZh(en, map); return en ? (esc(en) + (z ? ' <span class="lv-zh-name">' + esc(z) + '</span>' : '')) : ''; }
+  function _geoPairText(en, map) { var z = _geoZh(en, map); return en ? (en + (z ? ' ' + z : '')) : ''; }
   function catRank(k) { var i = CAT_ORDER.indexOf(k); return i < 0 ? 99 : i; }
   function _sortCats(list) {
     return (list || []).slice().sort(function (a, b) {
@@ -638,7 +676,7 @@
     if (foot) {
       var t = g.target || {};
       var bits = [];
-      if (t.city || t.country) bits.push("本机 IP：" + (t.ip ? t.ip + " → " : "") + [t.city, t.regionName, t.country].filter(Boolean).join(", ") + "（GeoIP 估算）");
+      if (t.city || t.country) bits.push("本机 IP：" + (t.ip ? t.ip + " → " : "") + [ _geoPairText(t.city, GEO_CITY_ZH), _geoPairText(t.regionName, GEO_REGION_ZH), _geoPairText(t.country, GEO_COUNTRY_ZH) ].filter(Boolean).join(", ") + "（GeoIP 估算）");
       bits.push("已定位 " + items.length + " 个公网源 / " + located + " 条告警");
       if (g.updated_at) bits.push("GeoIP 缓存 " + g.updated_at);
       bits.push("底图 Natural Earth 1:110m（离线）");
@@ -651,7 +689,7 @@
 
     $("#geoSources").innerHTML = items.length ? items.map(function (it) {
       return '<div class="lv-geo-item" data-geo-ip="' + esc(it.ip) + '" role="button" tabindex="0"><span class="lv-geo-code">' + esc(it.countryCode || "--") + '</span>' +
-        '<div class="where"><b>' + esc(it.city || it.regionName || it.countryCode) + '</b>, ' + esc(it.country || "") +
+        '<div class="where"><b>' + _geoPair(it.city || it.regionName || it.countryCode, GEO_CITY_ZH) + '</b>, ' + _geoPair(it.country || '', GEO_COUNTRY_ZH) +
         '<small>' + esc(it.ip) + ' · ' + esc(it.as || it.org || it.isp || "") + '</small></div>' +
         '<span class="n">' + num(it.n) + '</span></div>';
     }).join("") : '<div class="lv-empty">还没有可定位的公网来源</div>';
@@ -669,7 +707,7 @@
     var notes = [
       ["GeoIP 来源", "ip-api.com 按 src_ip 实时查询；结果缓存 node1 <b>live_geo_cache.json</b>（更新 " + esc(g.updated_at || "—") + "）"],
       ["演练源 IP", "24 个公网 IP（17 个国家/地区）只通过 <b>X-Forwarded-For</b> 传入靶站（仅标日志源身份，不向外部 IP 发包）；nginx realip + Flask 信任本机代理后写入 access / login 日志"],
-      ["本机 IP 位置", (t.ip ? "本机公网 IP <b>" + esc(t.ip) + "</b> " : "") + (t.city ? ("→ " + esc(t.city) + " / " + esc(t.regionName || "") + " / " + esc(t.country || "")) : "尚未取得") + " · <b>approx=true</b>（按本机出口公网 IP 的 GeoIP 估算）"],
+      ["本机 IP 位置", (t.ip ? "本机公网 IP <b>" + esc(t.ip) + "</b> " : "") + (t.city ? ("→ " + _geoPair(t.city, GEO_CITY_ZH) + " / " + _geoPair(t.regionName || "", GEO_REGION_ZH) + " / " + _geoPair(t.country || "", GEO_COUNTRY_ZH)) : "尚未取得") + " · <b>approx=true</b>（按本机出口公网 IP 的 GeoIP 估算）"],
       ["底图", "Natural Earth 1:110m via world-atlas@2 (ISC) → 离线 <b>world-map-live.js</b>；全球覆盖 · 中央经线 0° · 1000×547 viewBox"],
       ["未定位处理", "回环 / 内网 IP 不画地图、不编造归属；单列于左侧“未定位的告警源”"]
     ];
@@ -713,7 +751,7 @@
 
     var h = '<div class="lv-gd-head">' +
       '<div class="lv-gd-id"><span class="lv-geo-code">' + esc(it.countryCode || '--') + '</span>' +
-      '<div><b>' + esc(it.ip) + '</b><small>' + esc(it.city || '') + ' · ' + esc(it.regionName || '') + ' · ' + esc(it.country || '') + '</small></div></div>' +
+      '<div><b>' + esc(it.ip) + '</b><small>' + _geoPair(it.city || '', GEO_CITY_ZH) + ' · ' + _geoPair(it.regionName || '', GEO_REGION_ZH) + ' · ' + _geoPair(it.country || '', GEO_COUNTRY_ZH) + '</small></div></div>' +
       '<div class="lv-gd-score"><span>告警数</span><b>' + num(it.n) + '</b></div>' +
       '<div class="lv-gd-actions"><button class="btn ghost" data-geo-action="back">↑ 返回地图</button><button class="btn" data-geo-action="filter">在告警中心筛选该 IP</button></div>' +
       '</div>';
@@ -725,8 +763,8 @@
       '</div>';
     h += '<div class="lv-gd-cols">';
     h += '<div class="lv-gd-col"><h4>GeoIP 归属</h4><dl class="lv-gd-kv">' +
-      '<dt>国家/地区</dt><dd>' + esc(it.country || '—') + ' (' + esc(it.countryCode || '—') + ')</dd>' +
-      '<dt>区域 / 城市</dt><dd>' + esc(it.regionName || '—') + ' / ' + esc(it.city || '—') + '</dd>' +
+      '<dt>国家/地区</dt><dd>' + esc(it.country || '—') + ' (' + esc(it.countryCode || '—') + ')' + (_geoZh(it.country, GEO_COUNTRY_ZH) ? ' <span class="lv-zh-name">' + esc(_geoZh(it.country, GEO_COUNTRY_ZH)) + '</span>' : '') + '</dd>' +
+      '<dt>区域 / 城市</dt><dd>' + _geoPair(it.regionName || '—', GEO_REGION_ZH) + ' / ' + _geoPair(it.city || '—', GEO_CITY_ZH) + '</dd>' +
       '<dt>坐标</dt><dd>' + fixed(it.lat, 2) + ', ' + fixed(it.lon, 2) + '</dd>' +
       '<dt>ASN</dt><dd>' + esc(it.as || '—') + '</dd>' +
       '<dt>组织 / ISP</dt><dd>' + esc(it.org || it.isp || '—') + '</dd>' +
@@ -747,7 +785,10 @@
     h += '</div></div>';
 
     box.innerHTML = h;
-    if (sub) sub.textContent = '当前选中 · ' + it.ip + ' → 本机 IP（' + (d.geo.target ? (d.geo.target.city || '') : '') + '）· 点击其他路线切换';
+    if (sub) {
+      var _tc = d.geo.target ? (d.geo.target.city || '') : '';
+      sub.textContent = '当前选中 · ' + it.ip + ' → 本机 IP（' + _geoPairText(_tc, GEO_CITY_ZH) + '）· 点击其他路线切换';
+    }
   }
 
   function geoDistanceKm(a, b) {
@@ -896,7 +937,7 @@
     if (tx != null) {
       placed.push([tx + 5, ty - 28, tx + 150, ty + 2]);
       var tName = t.city || t.country || "站点";
-      var tip = "本机 IP 位置 · " + (t.ip || "") + " · " + [t.city, t.regionName, t.country].filter(Boolean).join(", ");
+      var tip = "本机 IP 位置 · " + (t.ip || "") + " · " + [ _geoPairText(t.city, GEO_CITY_ZH), _geoPairText(t.regionName, GEO_REGION_ZH), _geoPairText(t.country, GEO_COUNTRY_ZH) ].filter(Boolean).join(", ");
       targetHtml += '<title>' + esc(tip) + '</title>' +
         '<circle class="lv-geo-target-ring" cx="' + tx.toFixed(1) + '" cy="' + ty.toFixed(1) + '" r="11"/>' +
         '<circle class="lv-geo-target" cx="' + tx.toFixed(1) + '" cy="' + ty.toFixed(1) + '" r="5.5"/>' +
@@ -1701,6 +1742,9 @@
     });
     chk('全图覆盖无出界', oob === 0, 'oob=' + oob);
     chk('默认路线详情', $('#geoDetail') && $('#geoDetail').textContent.indexOf('GeoIP 归属') >= 0, $('#geoDetailSub') ? $('#geoDetailSub').textContent : '');
+    var zsel = null; ((state.data && state.data.geo && state.data.geo.items) || []).forEach(function (x) { if (x.ip === state.geoSelected) zsel = x; });
+    var zc = zsel ? (GEO_COUNTRY_ZH[zsel.country] || '') : '', zcity = zsel ? (GEO_CITY_ZH[zsel.city] || '') : '';
+    chk('路线详情中文地名', !!zsel && !!zc && $('#geoDetail').textContent.indexOf(zc) >= 0 && (!zcity || $('#geoDetail').textContent.indexOf(zcity) >= 0), zsel ? (zsel.country + ' ' + zc + ' / ' + zsel.city + ' ' + zcity) : '');
     var srcs = document.querySelectorAll('#geoSources [data-geo-ip]'); var other = null;
     for (var si = 0; si < srcs.length; si++) if (srcs[si].getAttribute('data-geo-ip') !== state.geoSelected) { other = srcs[si]; break; }
     if (other) other.click();
