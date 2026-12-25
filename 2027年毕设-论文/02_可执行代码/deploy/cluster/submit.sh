@@ -108,7 +108,7 @@ case "${1:-}" in
       --bootstrap "$KAFKA_BOOTSTRAP" \
       --lake "$HDFS_BASE/lake/alerts" \
       --checkpoint "$HDFS_BASE/checkpoint/detect" \
-      --sink parquet,console \
+      --sink "${DETECT_SINK:-parquet,kafka,console}" \
       --trigger "10 seconds"
     ;;
 
@@ -120,7 +120,7 @@ case "${1:-}" in
       --w1 "${W1:-0.30}" --tau-fused "${TAU_FUSED:-0.75}" --tau-model "${TAU_MODEL:-0.95}" \
       --lake "$HDFS_BASE/lake/alerts_fused" \
       --checkpoint "$HDFS_BASE/checkpoint/detect_models" \
-      --sink "${DETECT_SINK:-parquet,console}" \
+      --sink "${DETECT_SINK:-parquet,kafka,console}" \
       --trigger "10 seconds"
     ;;
 

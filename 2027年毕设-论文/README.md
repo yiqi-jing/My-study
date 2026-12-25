@@ -89,11 +89,23 @@ pwsh -File .\scripts\05-smoke.ps1
 |---|---|---|
 | [web/index.html](02_可执行代码/web/index.html) | 系统运行界面：态势总览 / 数据流水线 / 告警中心 / 攻击链溯源 / 溯源地图 / CIC 数据基准 / 实验对比 | 第 6 章系统展示 |
 | [web/architecture.html](02_可执行代码/web/architecture.html) | 系统搭建可视化：架构分层 / 部署拓扑 / 端到端数据流 / 搭建路线 / 技术栈 | 第 3 章总体设计 |
+| [web/live.html](02_可执行代码/web/live.html) | **实时大屏（真实数据）**：实时总览 / 全球攻击路线 / 告警中心 / 攻击链溯源 / CIC 数据基准 / 数据链路；不加载 sim.js | 可执行系统展示（一键启动） |
 
 三套主题（暗夜 / 明亮 / 纸感）可在页面右上角切换，`?theme=paper` 适合直接截图进论文。
 双击打开即可，不依赖服务器和网络。
 自检：地址后加 `?selftest=1`（运行界面 47 条断言，架构图 32 条断言）。
 截图在 `02_可执行代码/web/screenshots/`，说明见 [web/README.md](02_可执行代码/web/README.md) 与 [web/README-architecture.md](02_可执行代码/web/README-architecture.md)。
+
+### 实时大屏（一键启动）
+
+2026-12-25 新增真实数据大屏 **`02_可执行代码/web/live.html`**：3 秒轮询 node1 的只读 API，展示 MySQL 的真实告警/攻击链/真值、Kafka 累计接入量和你下载的 CICIDS2017 全量聚合；新增「全球攻击路线」世界地图（Natural Earth 底图 + ip-api GeoIP + X-Forwarded-For 演练源）。不加载 `sim.js`、没有前端随机数。
+
+```powershell
+# 在仓库根目录双击 start_live_dashboard.bat（等价命令）
+powershell -NoProfile -ExecutionPolicy Bypass -File 02_可执行代码\deploy\scripts\start_live_dashboard.ps1
+```
+
+脚本会自动确保 node1 API / Spark 流作业 / 常驻告警入库 / 链刷新 / 宿主机靶站与 nginx / 采集器 / 静态服务器 / 自动演示流量，并打开 `http://127.0.0.1:8765/live.html?theme=dark`。细节、数据口径与边界见 [web/README-live.md](02_可执行代码/web/README-live.md)。
 
 ## 组件与端口
 

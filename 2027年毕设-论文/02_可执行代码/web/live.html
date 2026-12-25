@@ -1,0 +1,324 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#070b12">
+<title>LogDet · 实时态势大屏</title>
+<link rel="stylesheet" href="assets/style.css">
+<link rel="stylesheet" href="assets/theme.css">
+<link rel="stylesheet" href="assets/live.css">
+</head>
+<body class="live-page">
+
+<div class="app">
+
+  <aside class="side">
+    <div class="brand">
+      <div class="brand-mark">LD</div>
+      <div class="brand-txt">
+        <b>LogDet</b>
+        <span>LIVE · 实时双引擎 · 溯源</span>
+      </div>
+    </div>
+
+    <div class="nav-label">实时工作台</div>
+
+    <div class="nav-item active" data-view="overview">
+      <span class="ico"><svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4"><rect x="2" y="2" width="5" height="5" rx="1"/><rect x="9" y="2" width="5" height="5" rx="1"/><rect x="2" y="9" width="5" height="5" rx="1"/><rect x="9" y="9" width="5" height="5" rx="1"/></svg></span>
+      实时总览
+    </div>
+
+    <div class="nav-item" data-view="geo">
+      <span class="ico"><svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4"><circle cx="8" cy="8" r="6"/><path d="M2 8h12M8 2c2 1.9 3 3.9 3 6s-1 4.1-3 6M8 2C6 3.9 5 5.9 5 8s1 4.1 3 6"/></svg></span>
+      全球攻击路线
+      <span class="tag" id="navGeoCount">0</span>
+    </div>
+
+    <div class="nav-item" data-view="alerts">
+      <span class="ico"><svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M8 2l6 11H2L8 2z"/><path d="M8 6.5v3M8 11.4v.2"/></svg></span>
+      告警中心
+      <span class="tag" id="navAlertCount">0</span>
+    </div>
+
+    <div class="nav-item" data-view="chains">
+      <span class="ico"><svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4"><circle cx="4" cy="4" r="1.8"/><circle cx="12" cy="8" r="1.8"/><circle cx="4" cy="12" r="1.8"/><path d="M5.6 4.8L10.4 7.2M5.6 11.2l4.8-2.4"/></svg></span>
+      攻击链溯源
+      <span class="tag warn" id="navChainCount">0</span>
+    </div>
+
+    <div class="nav-item" data-view="dataset">
+      <span class="ico"><svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4"><ellipse cx="8" cy="4" rx="5" ry="2.4"/><path d="M3 4v4c0 1.3 2.2 2.4 5 2.4s5-1.1 5-2.4V4M3 8v4c0 1.3 2.2 2.4 5 2.4s5-1.1 5-2.4V8"/></svg></span>
+      CIC 数据基准
+      <span class="tag" id="navDatasetCount">0</span>
+    </div>
+
+    <div class="nav-item" data-view="pipeline">
+      <span class="ico"><svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M2 5h9M8 2l3 3-3 3M14 11H5M8 8l-3 3 3 3"/></svg></span>
+      数据链路
+    </div>
+
+    <div class="side-foot">
+      <div class="row"><span>实时数据源</span><b>MySQL · logdet</b></div>
+      <div class="row"><span>下载数据</span><b>CICIDS2017</b></div>
+      <div class="row"><span>刷新</span><b>3 s 轮询</b></div>
+      <div class="row"><span>状态</span><b id="sideState">LIVE</b></div>
+    </div>
+  </aside>
+
+  <main class="main">
+
+    <header class="topbar">
+      <div class="lv-flex">
+        <span class="page-title" id="pageTitle">实时总览</span>
+        <span class="page-sub" id="pageSub">真实 MySQL 数据 · 每 3 秒自动刷新</span>
+      </div>
+
+      <div class="status">
+        <span class="pill" id="livePill" title="所有指标均来自 MySQL / Kafka 的真实运行数据；本页不使用前端模拟数据">
+          <i class="dot" id="liveDot"></i><span id="liveState">连接中…</span>
+        </span>
+        <span class="pill" title="Kafka web-access + web-login 的 end offset 合计（累计接入消息）">
+          <i class="dot"></i>Kafka <b class="num" id="stKafka">—</b>
+        </span>
+        <span class="pill"><i class="dot" id="dbDot"></i>MySQL <b class="num" id="stDb">—</b></span>
+        <span class="pill"><i class="dot"></i>真值 <b class="num" id="stTruth">—</b></span>
+        <span class="clock" id="clock">--:--:--</span>
+        <div class="theme-sw" id="themeSw"></div>
+        <button class="btn" id="btnFull" title="进入 / 退出全屏">全屏</button>
+        <button class="btn" id="btnRefresh" title="立即重新拉取真实数据">刷新</button>
+      </div>
+    </header>
+
+    <div class="views">
+
+      <!-- ================= 1. 实时总览 ================= -->
+      <section class="view active" id="view-overview">
+
+        <div class="grid-kpi">
+          <div class="card kpi accent-cyan">
+            <div class="lbl">告警总数 <span class="lv-tag">alert</span></div>
+            <div class="val" id="kTotal">—<small>条</small></div>
+            <div class="foot"><span class="delta" id="kTotalD">—</span><span class="spark" id="spkTotal"></span></div>
+          </div>
+          <div class="card kpi accent-red">
+            <div class="lbl">待复核告警 <span class="lv-tag">status=open</span></div>
+            <div class="val" id="kOpen">—<small>条</small></div>
+            <div class="foot"><span class="delta" id="kOpenD">—</span></div>
+          </div>
+          <div class="card kpi accent-violet">
+            <div class="lbl">攻击链 <span class="lv-tag">attack_chain</span></div>
+            <div class="val" id="kChains">—<small>条</small></div>
+            <div class="foot"><span class="delta" id="kChainsD">—</span></div>
+          </div>
+          <div class="card kpi accent-green">
+            <div class="lbl">阶段覆盖 <span class="lv-tag">chain_stage</span></div>
+            <div class="val" id="kStages">—<small>/ 5</small></div>
+            <div class="foot"><span class="delta" id="kStagesD">—</span></div>
+          </div>
+        </div>
+
+        <div class="ov-grid">
+          <div class="card">
+            <div class="card-h">
+              <h3>告警时间线</h3>
+              <span class="sub" id="trendSub">按分钟 · 最近 60 分钟</span>
+              <span class="lv-sub-legend">
+                <span><i style="background:var(--cyan)"></i>告警</span>
+                <span><i style="background:var(--violet)"></i>真值事件</span>
+              </span>
+            </div>
+            <div class="card-b"><div id="trendChart" class="lv-chart"></div></div>
+          </div>
+          <div class="card">
+            <div class="card-h"><h3>告警类别构成</h3><span class="sub">MySQL · 全量</span></div>
+            <div class="card-b lv-donut-wrap">
+              <div id="catDonut" class="lv-donut"></div>
+              <div id="catLegend" class="lv-legend"></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="ov-grid-2">
+          <div class="card">
+            <div class="card-h"><h3>实时告警流</h3><span class="sub">最新优先 · MySQL</span></div>
+            <div class="card-b tight"><div id="alertFeed" class="feed lv-feed"></div></div>
+          </div>
+          <div class="card">
+            <div class="card-h"><h3>攻击链阶段分布</h3><span class="sub">chain_stage</span></div>
+            <div class="card-b"><div id="stageBars"></div></div>
+          </div>
+          <div class="card">
+            <div class="card-h"><h3>Top 攻击源</h3><span class="sub">按告警数</span></div>
+            <div class="card-b"><div id="topSources"></div></div>
+          </div>
+        </div>
+
+        <div class="ov-grid">
+          <div class="card">
+            <div class="card-h"><h3>最新攻击链</h3><span class="sub" id="latestChainSub">attack_chain / chain_stage</span></div>
+            <div class="card-b" id="latestChain"></div>
+          </div>
+          <div class="card">
+            <div class="card-h"><h3>数据来源与口径</h3><span class="sub">真实数据 · 非模拟</span></div>
+            <div class="card-b lv-kv" id="dataNotes"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ================= 1b. 全球攻击路线 ================= -->
+      <section class="view" id="view-geo">
+        <div class="grid-kpi">
+          <div class="card kpi accent-cyan">
+            <div class="lbl">公网攻击源 <span class="lv-tag">GeoIP</span></div>
+            <div class="val" id="gKpiSources">—<small>个</small></div>
+            <div class="foot"><span class="delta" id="gKpiSourcesD">—</span></div>
+          </div>
+          <div class="card kpi accent-red">
+            <div class="lbl">涉及国家 / 地区</div>
+            <div class="val" id="gKpiCountries">—<small>个</small></div>
+            <div class="foot"><span class="delta" id="gKpiCountriesD">—</span></div>
+          </div>
+          <div class="card kpi accent-violet">
+            <div class="lbl">可定位告警</div>
+            <div class="val" id="gKpiAlerts">—<small>条</small></div>
+            <div class="foot"><span class="delta" id="gKpiAlertsD">—</span></div>
+          </div>
+          <div class="card kpi accent-green">
+            <div class="lbl">未定位告警 <span class="lv-tag">内网 / 环回</span></div>
+            <div class="val" id="gKpiInternal">—<small>条</small></div>
+            <div class="foot"><span class="delta" id="gKpiInternalD">—</span></div>
+          </div>
+        </div>
+
+        <div class="ov-grid lv-geo-grid">
+          <div class="card">
+            <div class="card-h">
+              <h3>全球攻击路线</h3>
+              <span class="sub">Natural Earth 1:110m · 来源 = ip-api.com GeoIP</span>
+              <span class="lv-sub-legend">
+                <span><i style="background:var(--red)"></i>攻击源</span>
+                <span><i style="background:var(--cyan)"></i>目标</span>
+              </span>
+            </div>
+            <div class="card-b lv-geomap-wrap">
+              <div id="geoMap" class="lv-geomap"></div>
+              <div id="geoEmpty" class="lv-geo-empty" style="display:none">还没有可地理定位的公网告警源 — 正在等待 X-Forwarded-For 演练流量，或真实公网来源的告警</div>
+              <div class="lv-geo-foot" id="geoFoot">—</div>
+            </div>
+          </div>
+          <div class="card">
+            <div class="card-h"><h3>来源地排行</h3><span class="sub">按告警数</span></div>
+            <div class="card-b">
+              <div id="geoCountries" class="lv-geo-countries"></div>
+              <div id="geoSources" class="lv-geo-sources"></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="ov-grid">
+          <div class="card">
+            <div class="card-h"><h3>未定位的告警源</h3><span class="sub">回环 / 内网地址 · 不编造位置</span></div>
+            <div class="card-b" id="geoInternal"></div>
+          </div>
+          <div class="card">
+            <div class="card-h"><h3>地图数据口径</h3><span class="sub">真实 GeoIP · 可追溯</span></div>
+            <div class="card-b lv-kv" id="geoNotes"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ================= 2. 告警中心 ================= -->
+      <section class="view" id="view-alerts">
+        <div class="card">
+          <div class="card-h">
+            <h3>告警中心</h3>
+            <span class="sub">logdet.alert · MySQL 实时表</span>
+            <div class="right">
+              <input id="alertSearch" class="lv-input" placeholder="搜索源 IP / 规则 / 类别">
+              <select id="sevFilter" class="lv-input lv-select">
+                <option value="all">全部级别</option>
+                <option value="1">P0 / 严重</option>
+                <option value="2">P1 / 高危</option>
+                <option value="3">P2 / 中危</option>
+                <option value="4">P3 / 低危</option>
+              </select>
+            </div>
+          </div>
+          <div class="card-b tight lv-tbl-wrap">
+            <table class="tbl lv-tbl">
+              <thead><tr>
+                <th>时间</th><th>源 IP</th><th>类别</th><th>规则 / 引擎</th>
+                <th>级别</th><th>置信度</th><th>状态</th><th>证据摘要</th>
+              </tr></thead>
+              <tbody id="alertsBody"></tbody>
+            </table>
+            <div id="alertsEmpty" class="lv-empty" style="display:none">没有符合筛选条件的真实告警</div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ================= 3. 攻击链溯源 ================= -->
+      <section class="view" id="view-chains">
+        <div class="lv-chain-stats" id="chainStats"></div>
+        <div id="chainList"></div>
+      </section>
+
+      <!-- ================= 4. CIC 数据基准（下载数据） ================= -->
+      <section class="view" id="view-dataset">
+        <div class="lv-dataset-hero">
+          <div>
+            <div class="lv-eyebrow">下载数据 · 真实基准</div>
+            <h2>CICIDS2017 · 流量侧数据基准</h2>
+            <p>读取你已下载的 <b>03_数据/CICIDS2017</b> 的 8 个官方 flow CSV，经全量聚合后用于“真实数据规模 / 标签构成 / 采集分布”的离线基准。它不参与实时日志告警计数，也不含前端模拟值。</p>
+          </div>
+          <div class="lv-dataset-badge"><span id="dsRows">—</span><small>条真实 flow</small></div>
+        </div>
+
+        <div class="grid-kpi">
+          <div class="card kpi accent-cyan"><div class="lbl">流记录总数</div><div class="val" id="dsKTotal">—</div><div class="foot"><span class="delta" id="dsKTotalD">—</span></div></div>
+          <div class="card kpi accent-red"><div class="lbl">攻击流</div><div class="val" id="dsKAttack">—</div><div class="foot"><span class="delta" id="dsKAttackD">—</span></div></div>
+          <div class="card kpi accent-green"><div class="lbl">正常流</div><div class="val" id="dsKBenign">—</div><div class="foot"><span class="delta" id="dsKBenignD">—</span></div></div>
+          <div class="card kpi accent-violet"><div class="lbl">攻击标签 / 大类</div><div class="val" id="dsKLabels">—</div><div class="foot"><span class="delta" id="dsKLabelsD">—</span></div></div>
+        </div>
+
+        <div class="ov-grid">
+          <div class="card">
+            <div class="card-h"><h3>攻击大类分布</h3><span class="sub">8 groups · 557,646 条攻击流</span></div>
+            <div class="card-b"><div id="dsGroups"></div></div>
+          </div>
+          <div class="card">
+            <div class="card-h"><h3>采集文件与攻击占比</h3><span class="sub">8 个官方 CSV</span></div>
+            <div class="card-b"><div id="dsFiles"></div></div>
+          </div>
+        </div>
+
+        <div class="card" style="margin-top:12px">
+          <div class="card-h"><h3>口径说明</h3><span class="sub">下载数据的边界</span></div>
+          <div class="card-b lv-kv" id="dsNotes"></div>
+        </div>
+      </section>
+
+      <!-- ================= 5. 数据链路 ================= -->
+      <section class="view" id="view-pipeline">
+        <div class="card">
+          <div class="card-h"><h3>真实数据链路</h3><span class="sub">从靶站日志到本页的每一跳</span></div>
+          <div class="card-b" id="pipeList"></div>
+        </div>
+        <div class="card" style="margin-top:12px">
+          <div class="card-h"><h3>实时状态</h3><span class="sub">来自 /api/live/overview</span></div>
+          <div class="card-b lv-kv" id="pipeStatus"></div>
+        </div>
+      </section>
+
+    </div>
+  </main>
+</div>
+
+<script src="assets/theme.js"></script>
+<script src="assets/charts.js"></script>
+<script src="assets/world-map.js"></script>
+<script src="assets/cicids-data.js"></script>
+<script src="assets/live.js"></script>
+</body>
+</html>

@@ -71,7 +71,7 @@ def main():
     ap.add_argument("--lake", default="../data/lake/alerts_fused")
     ap.add_argument("--checkpoint", default="../data/checkpoint/detect_models")
     ap.add_argument("--trigger", default="10 seconds")
-    ap.add_argument("--sink", default="parquet,console")
+    ap.add_argument("--sink", default="parquet,kafka,console")
     ap.add_argument("--alert-topic", default="alert-events")
     ap.add_argument("--starting-offsets", default="latest")
     args = ap.parse_args()

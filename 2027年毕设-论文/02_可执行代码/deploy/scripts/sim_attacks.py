@@ -86,18 +86,21 @@ NORMAL_UA = [
 
 # ------------------------------------------------------------------ 基础 HTTP
 class Client:
-    def __init__(self, target, src_ip=None, timeout=5.0):
+    def __init__(self, target, src_ip=None, timeout=5.0, xff=None):
         u = urlsplit(target)
         self.host = u.hostname
         self.port = u.port or (443 if u.scheme == "https" else 80)
         self.scheme = u.scheme
         self.src_ip = src_ip
+        self.xff = xff
         self.timeout = timeout
 
     def request(self, method, path, headers=None, body=None, cookie=None):
         h = {"User-Agent": random.choice(NORMAL_UA), "Host": self.host, "Connection": "close"}
         if headers:
             h.update(headers)
+        if self.xff:
+            h["X-Forwarded-For"] = self.xff
         if cookie:
             h["Cookie"] = cookie
         src = (self.src_ip, 0) if self.src_ip else None
@@ -240,6 +243,8 @@ def main():
     ap.add_argument("--scenario", required=True,
                     choices=["scan", "brute", "unauth", "sqli", "normal", "all"])
     ap.add_argument("--src-ip", default=None, help="绑定源 IP（127.0.0.2 等）")
+    ap.add_argument("--xff", "--x-forwarded-for", dest="xff", default=None,
+                    help="用 X-Forwarded-For 传演练公网源 IP（需 nginx realip；只影响日志归属，不建立外部连接）")
     ap.add_argument("--count", type=int, default=40, help="scan/brute 的次数")
     ap.add_argument("--duration", type=int, default=120, help="normal 场景持续秒数")
     ap.add_argument("--jitter", type=float, nargs=2, default=(0.05, 0.25),
@@ -260,9 +265,9 @@ def main():
                   f"或改用不做 IP 绑定的容器。", file=sys.stderr)
             sys.exit(2)
 
-    c = Client(args.target, src_ip=args.src_ip)
-    truth = Truth(args.truth, args.src_ip or "127.0.0.1")
-    print(f"[start] target={args.target} src={args.src_ip or 'default'} "
+    c = Client(args.target, src_ip=args.src_ip, xff=args.xff)
+    truth = Truth(args.truth, args.xff or args.src_ip or "127.0.0.1")
+    print(f"[start] target={args.target} src={args.src_ip or 'default'} xff={args.xff or '-'} "
           f"scenario={args.scenario} truth={args.truth}")
 
     j = tuple(args.jitter)

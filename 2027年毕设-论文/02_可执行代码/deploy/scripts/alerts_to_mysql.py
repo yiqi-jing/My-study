@@ -17,7 +17,7 @@ import argparse
 import json
 import sys
 import time
-from datetime import datetime
+from datetime import datetime, timezone, timedelta
 
 import mysql.connector
 from kafka import KafkaConsumer
@@ -34,9 +34,21 @@ ON DUPLICATE KEY UPDATE
 """
 
 
+CST = timezone(timedelta(hours=8))
+
+
 def parse_ts(s):
+    """ISO 字符串 -> 本地 DATETIME；兼容 +08:00 时区偏移（Spark toJSON 的格式）。"""
     if not s:
         return None
+    s = str(s).strip()
+    try:
+        dt = datetime.fromisoformat(s.replace("Z", "+00:00"))
+        if dt.tzinfo is not None:
+            dt = dt.astimezone(CST).replace(tzinfo=None)
+        return dt
+    except ValueError:
+        pass
     s = s.replace("T", " ").replace("Z", "")
     for fmt in ("%Y-%m-%d %H:%M:%S.%f", "%Y-%m-%d %H:%M:%S"):
         try:
@@ -57,6 +69,12 @@ def main():
     ap.add_argument("--database", default="logdet")
     ap.add_argument("--batch", type=int, default=200)
     ap.add_argument("--once", action="store_true", help="消费一批即退出，便于测试")
+    ap.add_argument("--from-beginning", action="store_true",
+                    help="首次无已提交 offset 时从最早读（重放/补入库），默认 latest")
+    ap.add_argument("--group-id", default="logdet-alert-loader",
+                    help="消费者组；重放可用新 group，如 logdet-alert-loader-demo")
+    ap.add_argument("--timeout-ms", type=int, default=15000,
+                    help="consumer 空闲超时（毫秒），首次 rebalance 慢时可调大")
     args = ap.parse_args()
 
     conn = mysql.connector.connect(
@@ -67,11 +85,11 @@ def main():
     consumer = KafkaConsumer(
         args.topic,
         bootstrap_servers=args.bootstrap,
-        group_id="logdet-alert-loader",
-        auto_offset_reset="latest",
+        group_id=args.group_id,
+        auto_offset_reset="earliest" if args.from_beginning else "latest",
         enable_auto_commit=False,
         value_deserializer=lambda v: json.loads(v.decode("utf-8")),
-        consumer_timeout_ms=15000,
+        consumer_timeout_ms=args.timeout_ms,
     )
 
     print(f"[run] 消费 {args.topic} -> mysql://{args.mysql}/{args.database}")

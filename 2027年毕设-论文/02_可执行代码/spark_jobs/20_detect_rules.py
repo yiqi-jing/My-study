@@ -126,37 +126,34 @@ def main():
                  (F.col("uniq_path") >= TH["uniq_path"]) |
                  (F.col("path_entropy") >= TH["entropy"]))
 
-    scan = (win.filter(scan_cond)
-            .select(
-                F.col("w.start").alias("ts"),
-                F.col("src_ip"),
-                F.lit("scan").alias("category"),
-                F.when(F.col("n404") >= TH["n404"], F.lit("R_SCAN_404"))
-                 .when(F.col("uniq_path") >= TH["uniq_path"], F.lit("R_SCAN_PATHS"))
-                 .otherwise(F.lit("R_SCAN_ENTROPY")).alias("rule_id"),
-                F.when(F.col("n404") >= TH["n404"], F.lit(1)).otherwise(F.lit(2)).alias("severity"),
-                F.lit(None).cast(StringType()).alias("path_template"),
-                F.struct("req_cnt", "n404", "uniq_path", "path_entropy").alias("ev")))
+    # 同一个 access 窗口聚合后，用 explode 把多条规则命中展开成多行；
+    # 不要改成 union 多个分支（Spark 3.1.3 会报多个 streaming aggregation）。
+    alert_ev = F.struct("req_cnt", "n404", "uniq_path", "n_sens", "n_inj", "path_entropy")
+    cand_scan = F.when(scan_cond, F.struct(
+        F.lit("scan").alias("category"),
+        F.when(F.col("n404") >= TH["n404"], F.lit("R_SCAN_404"))
+         .when(F.col("uniq_path") >= TH["uniq_path"], F.lit("R_SCAN_PATHS"))
+         .otherwise(F.lit("R_SCAN_ENTROPY")).alias("rule_id"),
+        F.when(F.col("n404") >= TH["n404"], F.lit(1)).otherwise(F.lit(2)).alias("severity"),
+        alert_ev.alias("ev")))
+    cand_sens = F.when(F.col("n_sens") >= TH["sensitive"], F.struct(
+        F.lit("scan").alias("category"), F.lit("R_RECON_SENS").alias("rule_id"),
+        F.lit(2).alias("severity"), alert_ev.alias("ev")))
+    cand_inj = F.when(F.col("n_inj") >= TH["inject"], F.struct(
+        F.lit("inject").alias("category"), F.lit("R_INJECT").alias("rule_id"),
+        F.lit(1).alias("severity"), alert_ev.alias("ev")))
 
-    sens = (win.filter(F.col("n_sens") >= TH["sensitive"])
-            .select(
-                F.col("w.start").alias("ts"),
-                F.col("src_ip"),
-                F.lit("scan").alias("category"),
-                F.lit("R_RECON_SENS").alias("rule_id"),
-                F.lit(2).alias("severity"),
-                F.lit(None).cast(StringType()).alias("path_template"),
-                F.struct("n_sens", "req_cnt").alias("ev")))
-
-    inj = (win.filter(F.col("n_inj") >= TH["inject"])
-           .select(
-               F.col("w.start").alias("ts"),
-               F.col("src_ip"),
-               F.lit("inject").alias("category"),
-               F.lit("R_INJECT").alias("rule_id"),
-               F.lit(1).alias("severity"),
-               F.lit(None).cast(StringType()).alias("path_template"),
-               F.struct("n_inj", "req_cnt").alias("ev")))
+    exploded = win.withColumn(
+        "_alert", F.explode(F.filter(F.array(cand_scan, cand_sens, cand_inj),
+                                      lambda x: x.isNotNull())))
+    access_rules = exploded.select(
+        F.col("w.start").alias("ts"), F.col("src_ip"),
+        F.col("_alert.category").alias("category"),
+        F.col("_alert.rule_id").alias("rule_id"),
+        F.col("_alert.severity").alias("severity"),
+        F.lit(None).cast(StringType()).alias("path_template"),
+        F.col("_alert.ev").alias("ev"))
+    alerts_access = base_alert(access_rules)
 
     # ---------------------------------------------------------------- login
     # 5 分钟窗口同时算：失败次数 / 登录成功数 / IDOR 尝试数。
