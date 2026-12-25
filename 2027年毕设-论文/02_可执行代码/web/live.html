@@ -207,7 +207,7 @@
           <div class="card">
             <div class="card-h">
               <h3>溯源地图 · 全球攻击路线</h3>
-              <span class="sub">Natural Earth 1:110m · GeoIP: ip-api.com · 滚轮缩放 / 拖拽平移 · 点击路线看详情</span>
+              <span class="sub">Natural Earth 1:110m · GeoIP: ip-api.com · 滚轮缩放 / 拖拽平移 · 悬停路线看摘要 · 点击看详情</span>
               <span class="lv-sub-legend">
                 <span><i style="background:var(--red)"></i>攻击源</span>
                 <span><i style="background:var(--cyan)"></i>本机 IP</span>
@@ -216,6 +216,7 @@
             <div class="card-b lv-geomap-wrap">
               <div class="lv-geomap-stage">
                 <div id="geoMap" class="lv-geomap"></div>
+                <div class="lv-geo-tip" id="geoTip" aria-hidden="true"></div>
                 <div class="lv-geo-ctrls" aria-label="地图缩放控制">
                   <button class="lv-geo-btn" id="geoZoomIn" title="放大">＋</button>
                   <button class="lv-geo-btn" id="geoZoomOut" title="缩小">－</button>
@@ -243,7 +244,7 @@
         </div>
 
         <div class="card lv-geo-detail-card" id="geoDetailCard">
-          <div class="card-h"><h3>选中路线详情</h3><span class="sub" id="geoDetailSub">点击地图上的弧线 / 来源点 / 右侧来源查看</span></div>
+          <div class="card-h"><h3>选中路线详情</h3><span class="sub" id="geoDetailSub">悬停看摘要 · 点击弧线 / 来源点 / 右侧来源查看详情</span></div>
           <div class="card-b" id="geoDetail"><div class="lv-empty">点击任一来源查看该路线的告警明细</div></div>
         </div>
 

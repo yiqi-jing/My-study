@@ -98,6 +98,7 @@ http://127.0.0.1:8765/live.html?theme=dark&api=http%3A%2F%2F192.168.88.151%3A876
 - **演练源**：`live_feed.py` 用 24 个公网 IP（17 个国家/地区）作为 X-Forwarded-For 源身份（只写日志，不向这些 IP 发包）；nginx 配了 `set_real_ip_from 127.0.0.1; real_ip_header X-Forwarded-For;`，Flask 的 Waitress 也设了 `trusted_proxy="127.0.0.1"`（否则 Waitress 3 会清掉 XFF，登录日志全记成 127.0.0.1）。
 - **交互**：`[geoZoomIn]`、`[geoZoomOut]` 以视图中心缩放；滚轮以鼠标为锚点；放大后可拖拽平移；`geoReset` 回 1×；`geoLocate` 跳到本机 IP 3.2×；`geoZoomVal` 显示倍数；`geoScaleTxt/geoScaleCm` 动态比例尺；标签有简单碰撞避让。
 - **路线选中**：点地图上的弧线/源点，或右侧来源条目 → 高亮该弧线（其余变暗）→ 自动滚到“选中路线详情”：GeoIP（国家/区域/城市为英文后附中文名，如 “United States (US) 美国”“Ashburn 阿什本”）、告警数/级别、首末时间、规则命中、关联链、本机 IP 位置，以及“在告警中心筛选该 IP”。也可从详情返回地图；默认选中第一条路线。
+- **路线悬停**：鼠标移到地图弧线 / 源点（`.lv-geo-hit` 透明 hit path）→ 该路线变青色高亮，光标旁出现 `#geoTip` 摘要：IP、国家/区域/城市中英名、告警数、关联链/最高阶段、前 3 条规则、“点击查看完整路线详情 →”。每秒重绘后保持 hover；移出地图或点击后隐藏；点击同一位置即选中该路线并滚到详情。
 
 ## 实验对比（本轮真实数据的小样本复算）
 
@@ -116,7 +117,7 @@ http://127.0.0.1:8765/live.html?theme=dark&api=http%3A%2F%2F192.168.88.151%3A876
 - **快捷键**：`1`–`7` 按侧栏顺序切视图；`R` 刷新；`F` 全屏。地址 hash 可直接打开视图（`#geo`、`#exp`…）。
 - 告警中心支持搜索与级别/类别筛选，计数卡与规则、类别、来源分布可点击筛选；实验对比有指标 chip；地图支持缩放/拖拽。
 - 攻击链视图用 flex 精确填满可用高度：`#view-chains` 外层不滚，`#chainList` 不再自己滚；只有左侧 `.card-b` 一个滚动条（1680/1850 宽实测）。
-- 自测：`live.html?selftest=1` 会在页面内跑 40 项断言，把结果写进隐藏的 `#selftest-out` 与 `data-selftest`（用于 headless Edge `--dump-dom`）。
+- 自测：`live.html?selftest=1` 会在页面内跑 43 项断言，把结果写进隐藏的 `#selftest-out` 与 `data-selftest`（用于 headless Edge `--dump-dom`）。
 
 ## 数据来源
 
@@ -157,6 +158,7 @@ http://127.0.0.1:8765/live.html?theme=dark&api=http%3A%2F%2F192.168.88.151%3A876
 - `screenshots/live-pipeline-dark.png` 数据流水线（含脉冲说明条）
 - `screenshots/live-pipeline-pulse-dark.png` “脉冲 1 秒”完成态（152 个请求 · 1.01s · `req/s` 43）
 - `screenshots/live-geo-dark.png` 溯源地图（含缩放 / 比例尺 / 本机 IP）
+- `screenshots/live-geo-hover-dark.png` 悬停路线摘要（`200.160.2.3` São Paulo 弧线青色高亮 + tooltip）
 - `screenshots/live-alerts-dark.png` 告警中心
 - `screenshots/live-chains-dark.png` 攻击链溯源
 - `screenshots/live-dataset-dark.png` CIC 数据基准

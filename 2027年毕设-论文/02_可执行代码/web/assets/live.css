@@ -479,3 +479,24 @@ html[data-theme="paper"] .lv-geo-scale { background: rgba(255,255,255,.82); }
 .lv-zh-name { font-family: var(--sans); color: var(--cyan); font-weight: 400; }
 .lv-gd-kv .lv-zh-name { font-size: 11.5px; }
 .lv-geo-item .lv-zh-name { color: var(--muted); font-size: 10px; }
+
+
+/* ===== 溯源地图：弧线悬停提示 / 高亮 ===== */
+.lv-geo-tip {
+  display: none; position: absolute; left: 0; top: 0; z-index: 20; width: max-content; max-width: 310px;
+  padding: 8px 10px 7px; border: 1px solid var(--line-2); border-radius: 9px;
+  background: rgba(7, 11, 18, .96); color: var(--text); box-shadow: 0 10px 30px rgba(0,0,0,.45);
+  pointer-events: none; font-size: 11px; line-height: 1.55;
+}
+html[data-theme="light"] .lv-geo-tip, html[data-theme="paper"] .lv-geo-tip { background: rgba(255,255,255,.97); box-shadow: 0 8px 24px rgba(15,23,42,.18); }
+.lv-geo-tip-head { display: flex; align-items: center; gap: 5px; }
+.lv-geo-tip-head b { font-family: var(--mono); font-size: 12px; font-weight: 600; }
+.lv-geo-tip-head em { font-style: normal; margin-left: auto; font-family: var(--mono); font-size: 11px; color: var(--amber); white-space: nowrap; }
+.lv-geo-tip-line { color: var(--muted); font-size: 10.5px; margin-top: 3px; }
+.lv-geo-tip-rule { color: var(--dim); font-family: var(--mono); font-size: 10px; margin-top: 2px; }
+.lv-geo-tip-hint { color: var(--cyan); font-size: 10px; margin-top: 4px; }
+.lv-geo-arc.hover { stroke: var(--cyan) !important; stroke-width: 3.4 !important; opacity: 1 !important; animation: none; }
+.lv-geo-src.hover { fill: var(--cyan); stroke: #fff; stroke-width: 2; }
+.lv-geo-src-ring.hover { stroke: var(--cyan); opacity: .9; }
+.lv-geo-label.hover { fill: var(--cyan); opacity: 1; }
+#geoMap.has-hover { cursor: pointer; }

@@ -70,7 +70,7 @@
     'Shenzhen': '深圳', 'Guangzhou': '广州', 'Hangzhou': '杭州'
   };
 
-  var state = { data: null, view: 'overview', loading: false, lastError: '', lastOK: 0, knownAlertIds: {}, geoBuilt: false, geoView: { k: 1, x: 0, y: 0 }, geoDrag: null, geoBound: false, geoTargetPoint: null, geoSelected: null, selChain: null, alertRule: null, alertCat: null, exp: null, expMetric: 'f1', prevTraffic: null, trafficDelta: 0, auto: true, pipeNode: 'site', flowOn: true, bursting: false, burstPromise: null };
+  var state = { data: null, view: 'overview', loading: false, lastError: '', lastOK: 0, knownAlertIds: {}, geoBuilt: false, geoView: { k: 1, x: 0, y: 0 }, geoDrag: null, geoBound: false, geoTargetPoint: null, geoSelected: null, geoHoverIp: null, geoHoverX: 0, geoHoverY: 0, selChain: null, alertRule: null, alertCat: null, exp: null, expMetric: 'f1', prevTraffic: null, trafficDelta: 0, auto: true, pipeNode: 'site', flowOn: true, bursting: false, burstPromise: null };
 
   function esc(s) {
     return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
@@ -722,6 +722,77 @@
     Array.prototype.forEach.call(els, function (el) { el.classList.toggle('sel', el.getAttribute('data-geo-ip') === ip); });
   }
 
+  function _geoHoverHtml(ip) {
+    var d = state.data || {};
+    var items = (d.geo && d.geo.items) || [], it = null, i;
+    for (i = 0; i < items.length; i++) if (items[i].ip === ip) { it = items[i]; break; }
+    if (!it) return '';
+    var as = (d.recent_alerts || []).filter(function (a) { return a.src_ip === ip; });
+    var rc = {};
+    as.forEach(function (a) { if (a.rule_id) rc[a.rule_id] = (rc[a.rule_id] || 0) + 1; });
+    var rules = Object.keys(rc).map(function (k) { return { k: k, n: rc[k] }; }).sort(function (x, y) { return (y.n - x.n) || String(x.k).localeCompare(String(y.k)); }).slice(0, 3);
+    var chs = ((d.chains && d.chains.latest) || []).filter(function (c) { return c.src_ip === ip; });
+    var ruleTxt = rules.length ? rules.map(function (r) { return esc(r.k) + ' × ' + r.n; }).join(' · ') : '最近明细未含该源';
+    var chainTxt = chs.length ? ('关联链 ' + chs.length + ' 条 · 最高 ' + esc(chs[0].max_stage || '—')) : '尚无攻击链';
+    return '<div class="lv-geo-tip-head"><span class="lv-geo-code">' + esc(it.countryCode || '--') + '</span><b>' + esc(ip) + '</b><em>' + num(it.n) + ' 条告警</em></div>' +
+      '<div class="lv-geo-tip-line">' + _geoPair(it.city || '', GEO_CITY_ZH) + ' · ' + _geoPair(it.regionName || '', GEO_REGION_ZH) + ' · ' + _geoPair(it.country || '', GEO_COUNTRY_ZH) + '</div>' +
+      '<div class="lv-geo-tip-line">' + chainTxt + '</div>' +
+      '<div class="lv-geo-tip-rule">规则 ' + ruleTxt + '</div>' +
+      '<div class="lv-geo-tip-hint">点击查看完整路线详情 →</div>';
+  }
+
+  function applyGeoHover() {
+    var ip = state.geoHoverIp;
+    var root = document.querySelector('#geoMap');
+    if (root) root.classList.toggle('has-hover', !!ip);
+    var els = root ? root.querySelectorAll('[data-geo-ip]') : [];
+    Array.prototype.forEach.call(els, function (el) { el.classList.toggle('hover', !!ip && el.getAttribute('data-geo-ip') === ip); });
+  }
+
+  function _placeGeoTip() {
+    var tip = $('#geoTip'), stage = document.querySelector('.lv-geomap-stage');
+    if (!tip || !stage || !state.geoHoverIp) return;
+    var sr = stage.getBoundingClientRect();
+    var w = tip.offsetWidth || 280, h = tip.offsetHeight || 80;
+    var x = state.geoHoverX - sr.left, y = state.geoHoverY - sr.top;
+    var left = x + 16, top = y + 16;
+    if (left + w > sr.width - 6) left = x - w - 16;
+    if (top + h > sr.height - 6) top = y - h - 16;
+    tip.style.left = Math.max(4, Math.round(left)) + 'px';
+    tip.style.top = Math.max(4, Math.round(top)) + 'px';
+  }
+
+  function refreshGeoHover() {
+    if (!state.geoHoverIp) return;
+    applyGeoHover();
+    var tip = $('#geoTip'); if (!tip) return;
+    var html = _geoHoverHtml(state.geoHoverIp);
+    if (!html) { _clearGeoHover(); return; }
+    tip.innerHTML = html;
+    tip.style.display = 'block';
+    tip.setAttribute('aria-hidden', 'false');
+    _placeGeoTip();
+  }
+
+  function _setGeoHover(ip, x, y) {
+    if (!ip) return;
+    var changed = state.geoHoverIp !== ip;
+    state.geoHoverIp = ip; state.geoHoverX = x; state.geoHoverY = y;
+    if (changed) {
+      applyGeoHover();
+      var tip = $('#geoTip');
+      if (tip) { tip.innerHTML = _geoHoverHtml(ip); tip.style.display = 'block'; tip.setAttribute('aria-hidden', 'false'); }
+    }
+    _placeGeoTip();
+  }
+
+  function _clearGeoHover() {
+    state.geoHoverIp = null;
+    applyGeoHover();
+    var tip = $('#geoTip');
+    if (tip) { tip.style.display = 'none'; tip.setAttribute('aria-hidden', 'true'); }
+  }
+
   function renderGeoDetail(d) {
     var box = $('#geoDetail'); if (!box) return;
     var sub = $('#geoDetailSub');
@@ -731,7 +802,7 @@
     if (!it) { if (items.length) { state.geoSelected = items[0].ip; it = items[0]; } }
     if (!it) {
       box.innerHTML = '<div class="lv-empty">暂无可地理定位的来源</div>';
-      if (sub) sub.textContent = '点击地图上的弧线 / 来源点 / 右侧来源查看';
+      if (sub) sub.textContent = '悬停看摘要 · 点击地图上的弧线 / 来源点 / 右侧来源查看';
       return;
     }
     var all = (d.recent_alerts || []);
@@ -982,6 +1053,7 @@
     if (eq) eq.innerHTML = pts.join("") + labels.join("");
     applyGeoSelection();
     applyGeoView();
+    refreshGeoHover();
   }
 
   function bindGeoControls() {
@@ -1003,6 +1075,13 @@
       var p = geoClientPoint(e.clientX, e.clientY);
       geoZoomBy(1.7, p);
     });
+    box.addEventListener('mousemove', function (e) {
+      if (state.geoDrag) return;
+      var el = e.target && e.target.closest ? e.target.closest('[data-geo-ip]') : null;
+      if (!el) { _clearGeoHover(); return; }
+      _setGeoHover(el.getAttribute('data-geo-ip'), e.clientX, e.clientY);
+    });
+    box.addEventListener('mouseleave', function () { _clearGeoHover(); });
     box.addEventListener("pointerdown", function (e) {
       if (e.button != null && e.button !== 0) return;
       if (state.geoView.k <= 1.001) return;
@@ -1640,6 +1719,7 @@
       var el = e.target && e.target.closest ? e.target.closest('[data-geo-ip]') : null;
       if (!el) return;
       state.geoSelected = el.getAttribute('data-geo-ip');
+      _clearGeoHover();
       if (state.data) {
         applyGeoSelection(); renderGeoDetail(state.data);
         var dc = document.querySelector('#geoDetailCard');
@@ -1746,6 +1826,19 @@
     var zsel = null; ((state.data && state.data.geo && state.data.geo.items) || []).forEach(function (x) { if (x.ip === state.geoSelected) zsel = x; });
     var zc = zsel ? (GEO_COUNTRY_ZH[zsel.country] || '') : '', zcity = zsel ? (GEO_CITY_ZH[zsel.city] || '') : '';
     chk('路线详情中文地名', !!zsel && !!zc && $('#geoDetail').textContent.indexOf(zc) >= 0 && (!zcity || $('#geoDetail').textContent.indexOf(zcity) >= 0), zsel ? (zsel.country + ' ' + zc + ' / ' + zsel.city + ' ' + zcity) : '');
+    var hpath = document.querySelector('#geoPaths .lv-geo-hit');
+    if (hpath) {
+      var hlen = hpath.getTotalLength(), hpt = hpath.getPointAtLength(hlen * 0.5), hm = hpath.getScreenCTM();
+      var hx = hpt.x * hm.a + hpt.y * hm.c + hm.e, hy = hpt.x * hm.b + hpt.y * hm.d + hm.f;
+      hpath.dispatchEvent(new MouseEvent('mousemove', { bubbles: true, clientX: hx, clientY: hy }));
+      await _selftestWait(120);
+      var htip = $('#geoTip');
+      chk('路线悬停提示', !!htip && htip.style.display !== 'none' && htip.textContent.indexOf(hpath.getAttribute('data-geo-ip')) >= 0 && htip.textContent.indexOf('点击查看') >= 0, htip ? htip.textContent.replace(/\s+/g, ' ').slice(0, 80) : '');
+      chk('路线悬停高亮', document.querySelectorAll('#geoMap .lv-geo-arc.hover').length === 1, 'hover=' + document.querySelectorAll('#geoMap .lv-geo-arc.hover').length);
+      document.querySelector('#geoMap').dispatchEvent(new MouseEvent('mouseleave', { bubbles: false }));
+      await _selftestWait(80);
+      chk('悬停离开隐藏', !$('#geoTip') || $('#geoTip').style.display === 'none', $('#geoTip') ? $('#geoTip').style.display : '');
+    }
     var srcs = document.querySelectorAll('#geoSources [data-geo-ip]'); var other = null;
     for (var si = 0; si < srcs.length; si++) if (srcs[si].getAttribute('data-geo-ip') !== state.geoSelected) { other = srcs[si]; break; }
     if (other) other.click();
