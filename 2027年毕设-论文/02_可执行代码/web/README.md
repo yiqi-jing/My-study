@@ -3,7 +3,7 @@
 > 定位：**高保真交互原型**。数据由前端引擎（`assets/sim.js`）按与后端相同的字段、规则、阈值实时模拟，
 > 用来讲清"系统最终长什么样、怎么操作、指标从哪来"，**不是**已接入 Spark 集群的运行系统。
 >
-> ⚠ **接入真实运行数据请看新页面 [live.html](live.html)**（不加载 sim.js）：3 秒轮询 node1 的 MySQL/Kafka API，
+> ⚠ **在线大屏请看新页面 [live.html](live.html)**（不加载 sim.js）：3 秒轮询 node1 的 MySQL/Kafka API，
 > 含「全球攻击路线」世界地图、CICIDS2017 下载数据基准；一键启动见 [README-live.md](README-live.md)。
 
 ## 两个页面

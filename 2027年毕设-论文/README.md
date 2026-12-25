@@ -89,7 +89,7 @@ pwsh -File .\scripts\05-smoke.ps1
 |---|---|---|
 | [web/index.html](02_可执行代码/web/index.html) | 系统运行界面：态势总览 / 数据流水线 / 告警中心 / 攻击链溯源 / 溯源地图 / CIC 数据基准 / 实验对比 | 第 6 章系统展示 |
 | [web/architecture.html](02_可执行代码/web/architecture.html) | 系统搭建可视化：架构分层 / 部署拓扑 / 端到端数据流 / 搭建路线 / 技术栈 | 第 3 章总体设计 |
-| [web/live.html](02_可执行代码/web/live.html) | **实时大屏（真实数据）**：实时总览 / 全球攻击路线 / 告警中心 / 攻击链溯源 / CIC 数据基准 / 数据链路；不加载 sim.js | 可执行系统展示（一键启动） |
+| [web/live.html](02_可执行代码/web/live.html) | **实时大屏**：实时总览（总流量）/ 数据流水线 / 告警中心 / 攻击链溯源 / 溯源地图（缩放）/ CIC 数据基准 / 实验对比；不加载 sim.js | 可执行系统展示（一键启动） |
 
 三套主题（暗夜 / 明亮 / 纸感）可在页面右上角切换，`?theme=paper` 适合直接截图进论文。
 双击打开即可，不依赖服务器和网络。
@@ -98,7 +98,7 @@ pwsh -File .\scripts\05-smoke.ps1
 
 ### 实时大屏（一键启动）
 
-2026-12-25 新增真实数据大屏 **`02_可执行代码/web/live.html`**：3 秒轮询 node1 的只读 API，展示 MySQL 的真实告警/攻击链/真值、Kafka 累计接入量和你下载的 CICIDS2017 全量聚合；新增「全球攻击路线」世界地图（Natural Earth 底图 + ip-api GeoIP + X-Forwarded-For 演练源）。不加载 `sim.js`、没有前端随机数。
+2026-12-25 新增实时大屏 **`02_可执行代码/web/live.html`**：3 秒轮询 node1 的只读 API，展示 MySQL 的告警/攻击链/真值、Kafka 总流量和你下载的 CICIDS2017 全量聚合；7 个视图：实时总览（总流量）、数据流水线、告警中心、攻击链溯源、溯源地图（滚轮缩放/拖拽/比例尺/本机 IP 定位）、CIC 数据基准、实验对比（本轮 lake 快照离线复算）。不加载 `sim.js`、没有前端随机数。
 
 ```powershell
 # 在仓库根目录双击 start_live_dashboard.bat（等价命令）

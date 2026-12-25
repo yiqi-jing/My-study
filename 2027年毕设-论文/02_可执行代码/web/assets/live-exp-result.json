@@ -1,0 +1,217 @@
+{
+  "note": "本轮实时数据（lake events 2716 条）离线复算，仅用于演示，不是论文最终实验结果",
+  "created_at": "2026-12-25T17:59:35+08:00",
+  "dataset": {
+    "events": 2716,
+    "access": 2234,
+    "login": 482,
+    "windows": 47,
+    "positive_windows": 20,
+    "split_counts": {
+      "train": 18,
+      "val": 17,
+      "test": 12
+    },
+    "train_normal": 14,
+    "positives_by_split": {
+      "train": 4,
+      "val": 12,
+      "test": 4
+    }
+  },
+  "split": {
+    "boundary_val": 1798191900.0,
+    "boundary_test": 1798192170.0,
+    "boundary_val_iso": "2026-12-25T17:45:00+08:00",
+    "boundary_test_iso": "2026-12-25T17:49:30+08:00"
+  },
+  "model": {
+    "version": "live-20261225",
+    "feature_columns": [
+      "req_cnt",
+      "n404",
+      "uniq_path",
+      "path_entropy",
+      "ua_len",
+      "avg_rt",
+      "post_ratio",
+      "sens_ratio"
+    ],
+    "hyperparams": {
+      "ocsvm": {
+        "kernel": "rbf",
+        "nu": 0.1,
+        "gamma": "scale"
+      },
+      "iforest": {
+        "n_estimators": 200,
+        "contamination": 0.05
+      },
+      "seed": 123,
+      "preprocess": "log1p -> StandardScaler (OCSVM only)",
+      "model_score": "mean(calibrated_ocsvm, calibrated_iforest)"
+    },
+    "calibration": {
+      "ocsvm": {
+        "lo": -0.0357877063887319,
+        "hi": 0.0003504926413615031
+      },
+      "iforest": {
+        "lo": 0.37400846810058797,
+        "hi": 0.6910726427121043
+      }
+    },
+    "n_train": 14
+  },
+  "thresholds": {
+    "ocsvm": 0.05,
+    "iforest": 0.25,
+    "union_model": 0.05,
+    "fused_tau": 0.65
+  },
+  "fusion": {
+    "w1": 0.05,
+    "w2": 0.95,
+    "tau": 0.65,
+    "selection": "validation: recall>=best_single_validation_recall-0.02; max F1",
+    "feasible_grid_points": 268,
+    "c_rule": 0.8,
+    "s_model": "mean(calibrated_ocsvm_score, calibrated_iforest_score)"
+  },
+  "results": {
+    "validation": {
+      "E0_rule": {
+        "alerts": 16,
+        "tp": 12,
+        "fp": 4,
+        "fn": 0,
+        "tn": 1,
+        "precision": 0.75,
+        "recall": 1.0,
+        "f1": 0.8571,
+        "auc": 0.6
+      },
+      "E1_ocsvm": {
+        "alerts": 16,
+        "tp": 12,
+        "fp": 4,
+        "fn": 0,
+        "tn": 1,
+        "precision": 0.75,
+        "recall": 1.0,
+        "f1": 0.8571,
+        "auc": 0.6
+      },
+      "E2_iforest": {
+        "alerts": 14,
+        "tp": 12,
+        "fp": 2,
+        "fn": 0,
+        "tn": 3,
+        "precision": 0.8571,
+        "recall": 1.0,
+        "f1": 0.9231,
+        "auc": 0.6
+      },
+      "E3_union": {
+        "alerts": 16,
+        "tp": 12,
+        "fp": 4,
+        "fn": 0,
+        "tn": 1,
+        "precision": 0.75,
+        "recall": 1.0,
+        "f1": 0.8571
+      },
+      "E4_weighted": {
+        "alerts": 14,
+        "tp": 12,
+        "fp": 2,
+        "fn": 0,
+        "tn": 3,
+        "precision": 0.8571,
+        "recall": 1.0,
+        "f1": 0.9231
+      }
+    },
+    "test": {
+      "E0_rule": {
+        "alerts": 7,
+        "tp": 4,
+        "fp": 3,
+        "fn": 0,
+        "tn": 5,
+        "precision": 0.5714,
+        "recall": 1.0,
+        "f1": 0.7273,
+        "auc": 0.8125
+      },
+      "E1_ocsvm": {
+        "alerts": 9,
+        "tp": 4,
+        "fp": 5,
+        "fn": 0,
+        "tn": 3,
+        "precision": 0.4444,
+        "recall": 1.0,
+        "f1": 0.6154,
+        "auc": 0.8125
+      },
+      "E2_iforest": {
+        "alerts": 4,
+        "tp": 4,
+        "fp": 0,
+        "fn": 0,
+        "tn": 8,
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0,
+        "auc": 1.0
+      },
+      "E3_union": {
+        "alerts": 12,
+        "tp": 4,
+        "fp": 8,
+        "fn": 0,
+        "tn": 0,
+        "precision": 0.3333,
+        "recall": 1.0,
+        "f1": 0.5
+      },
+      "E4_weighted": {
+        "alerts": 4,
+        "tp": 4,
+        "fp": 0,
+        "fn": 0,
+        "tn": 8,
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0,
+        "auc": 1.0
+      }
+    }
+  },
+  "best_single_by_validation_f1": "E2_iforest",
+  "arr": {
+    "n_best": 4,
+    "n_fused": 4,
+    "arr": 0.0,
+    "recall_gap_pp": 0.0,
+    "recall_within_2pp": true,
+    "arr_ge_40pct": false
+  },
+  "chains": {
+    "alerts_input": 32,
+    "chains_total": 4,
+    "chains_stage_ge3": 0,
+    "chains_broken": 1,
+    "stage_counts": {
+      "RECON": 3,
+      "BRUTE": 1,
+      "AUTH": 1,
+      "EXPLOIT": 0,
+      "PIVOT": 0
+    },
+    "truth_chains_in_test": 4
+  }
+}

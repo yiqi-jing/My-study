@@ -1,0 +1,338 @@
+[
+  {
+    "alert_uid": "b321b1d4-49f0-5907-86c1-1dd016d22a6f",
+    "ts": 1798192200,
+    "src_ip": "1.1.1.1",
+    "category": "scan",
+    "rule_id": "R_SCAN_404",
+    "engine": "fused",
+    "severity": 1,
+    "confidence": 0.7417,
+    "path_template": null,
+    "model_score": 0.7387,
+    "evidence": "AUTH,BRUTE,EXPLOIT,RECON",
+    "session_key": "ip:1.1.1.1"
+  },
+  {
+    "alert_uid": "3ceed551-146e-5a35-b7d5-bcbe33077645",
+    "ts": 1798192221.299,
+    "src_ip": "127.0.0.1",
+    "category": "auth",
+    "rule_id": "R_BRUTE_SUCCESS",
+    "severity": 1,
+    "confidence": 0.8,
+    "session_key": "ip:127.0.0.1"
+  },
+  {
+    "alert_uid": "933187d5-a977-5a72-9c36-f7e4857aa528",
+    "ts": 1798192229.112,
+    "src_ip": "127.0.0.1",
+    "category": "auth",
+    "rule_id": "R_BRUTE_SUCCESS",
+    "severity": 1,
+    "confidence": 0.8,
+    "session_key": "ip:127.0.0.1"
+  },
+  {
+    "alert_uid": "a4f00541-8a71-5f2a-8aaf-fbe184edb12f",
+    "ts": 1798192240.469,
+    "src_ip": "127.0.0.1",
+    "category": "brute",
+    "rule_id": "R_BRUTE",
+    "severity": 1,
+    "confidence": 0.8,
+    "session_key": "ip:127.0.0.1"
+  },
+  {
+    "alert_uid": "54822771-d70f-5292-9fa3-7b38dd2a8c5e",
+    "ts": 1798192242.837,
+    "src_ip": "127.0.0.1",
+    "category": "auth",
+    "rule_id": "R_BRUTE_SUCCESS",
+    "severity": 1,
+    "confidence": 0.8,
+    "session_key": "ip:127.0.0.1"
+  },
+  {
+    "alert_uid": "74391806-3a37-5fe2-b35d-1e0eafcf2197",
+    "ts": 1798192247.98,
+    "src_ip": "127.0.0.1",
+    "category": "auth",
+    "rule_id": "R_BRUTE_SUCCESS",
+    "severity": 1,
+    "confidence": 0.8,
+    "session_key": "ip:127.0.0.1"
+  },
+  {
+    "alert_uid": "f819ae5f-5e51-5458-a2fe-c0e536441954",
+    "ts": 1798192284.189,
+    "src_ip": "127.0.0.1",
+    "category": "auth",
+    "rule_id": "R_BRUTE_SUCCESS",
+    "severity": 1,
+    "confidence": 0.8,
+    "session_key": "ip:127.0.0.1"
+  },
+  {
+    "alert_uid": "435a4b76-d297-5ec4-9ecb-f41d7488cad6",
+    "ts": 1798192320,
+    "src_ip": "77.88.8.8",
+    "category": "scan",
+    "rule_id": "R_RECON_SENS",
+    "engine": "fused",
+    "severity": 2,
+    "confidence": 0.8159,
+    "path_template": null,
+    "model_score": 0.8167,
+    "evidence": "RECON",
+    "session_key": "ip:77.88.8.8"
+  },
+  {
+    "alert_uid": "4ef680ab-555d-5222-8495-83a6ff9164a6",
+    "ts": 1798192329.903,
+    "src_ip": "127.0.0.1",
+    "category": "auth",
+    "rule_id": "R_BRUTE_SUCCESS",
+    "severity": 1,
+    "confidence": 0.8,
+    "session_key": "ip:127.0.0.1"
+  },
+  {
+    "alert_uid": "b680e869-d7f1-5f2a-8894-f4cfe13b4ae5",
+    "ts": 1798192344.455,
+    "src_ip": "127.0.0.1",
+    "category": "auth",
+    "rule_id": "R_BRUTE_SUCCESS",
+    "severity": 1,
+    "confidence": 0.8,
+    "session_key": "ip:127.0.0.1"
+  },
+  {
+    "alert_uid": "dc6556a6-962f-51b8-b181-12acbc331e00",
+    "ts": 1798192345.571,
+    "src_ip": "127.0.0.1",
+    "category": "auth",
+    "rule_id": "R_BRUTE_SUCCESS",
+    "severity": 1,
+    "confidence": 0.8,
+    "session_key": "ip:127.0.0.1"
+  },
+  {
+    "alert_uid": "9e929f2b-d2a4-50f0-9701-0c457b0792ee",
+    "ts": 1798192362.194,
+    "src_ip": "127.0.0.1",
+    "category": "auth",
+    "rule_id": "R_BRUTE_SUCCESS",
+    "severity": 1,
+    "confidence": 0.8,
+    "session_key": "ip:127.0.0.1"
+  },
+  {
+    "alert_uid": "3635f651-63f7-5a95-a7d0-0f54d84e14be",
+    "ts": 1798192368.408,
+    "src_ip": "127.0.0.1",
+    "category": "auth",
+    "rule_id": "R_BRUTE_SUCCESS",
+    "severity": 1,
+    "confidence": 0.8,
+    "session_key": "ip:127.0.0.1"
+  },
+  {
+    "alert_uid": "15cdedfa-1bb5-555f-9f68-e6d939768b2a",
+    "ts": 1798192374.751,
+    "src_ip": "127.0.0.1",
+    "category": "auth",
+    "rule_id": "R_BRUTE_SUCCESS",
+    "severity": 1,
+    "confidence": 0.8,
+    "session_key": "ip:127.0.0.1"
+  },
+  {
+    "alert_uid": "0c0c7d4e-93f8-597d-9861-b141a079c2dd",
+    "ts": 1798192380,
+    "src_ip": "77.88.8.8",
+    "category": "scan",
+    "rule_id": "R_SCAN_404",
+    "engine": "fused",
+    "severity": 1,
+    "confidence": 0.7245,
+    "path_template": null,
+    "model_score": 0.7205,
+    "evidence": "AUTH,BRUTE,EXPLOIT,RECON",
+    "session_key": "ip:77.88.8.8"
+  },
+  {
+    "alert_uid": "d1f70e3d-fc55-5217-aa63-3faa8357e0f5",
+    "ts": 1798192389.034,
+    "src_ip": "127.0.0.1",
+    "category": "auth",
+    "rule_id": "R_BRUTE_SUCCESS",
+    "severity": 1,
+    "confidence": 0.8,
+    "session_key": "ip:127.0.0.1"
+  },
+  {
+    "alert_uid": "7fa64bd2-9fc7-5b4b-8fd3-df892f4cba95",
+    "ts": 1798192395.522,
+    "src_ip": "127.0.0.1",
+    "category": "auth",
+    "rule_id": "R_BRUTE_SUCCESS",
+    "severity": 1,
+    "confidence": 0.8,
+    "session_key": "ip:127.0.0.1"
+  },
+  {
+    "alert_uid": "557f839e-668a-5b5b-ad4b-78b2fa9c0d69",
+    "ts": 1798192397.697,
+    "src_ip": "127.0.0.1",
+    "category": "auth",
+    "rule_id": "R_BRUTE_SUCCESS",
+    "severity": 1,
+    "confidence": 0.8,
+    "session_key": "ip:127.0.0.1"
+  },
+  {
+    "alert_uid": "34b3c61e-463c-542e-9cbf-adf76ac397b7",
+    "ts": 1798192416.272,
+    "src_ip": "127.0.0.1",
+    "category": "auth",
+    "rule_id": "R_BRUTE_SUCCESS",
+    "severity": 1,
+    "confidence": 0.8,
+    "session_key": "ip:127.0.0.1"
+  },
+  {
+    "alert_uid": "da568372-5932-59c7-8d60-e584a9742100",
+    "ts": 1798192425.923,
+    "src_ip": "127.0.0.1",
+    "category": "auth",
+    "rule_id": "R_BRUTE_SUCCESS",
+    "severity": 1,
+    "confidence": 0.8,
+    "session_key": "ip:127.0.0.1"
+  },
+  {
+    "alert_uid": "5f4f1417-aa1d-5edb-bb92-863d5b45bb2e",
+    "ts": 1798192452.062,
+    "src_ip": "127.0.0.1",
+    "category": "auth",
+    "rule_id": "R_BRUTE_SUCCESS",
+    "severity": 1,
+    "confidence": 0.8,
+    "session_key": "ip:127.0.0.1"
+  },
+  {
+    "alert_uid": "dcf9127e-ef65-579f-af86-1946f8734b6e",
+    "ts": 1798192472.965,
+    "src_ip": "127.0.0.1",
+    "category": "auth",
+    "rule_id": "R_BRUTE_SUCCESS",
+    "severity": 1,
+    "confidence": 0.8,
+    "session_key": "ip:127.0.0.1"
+  },
+  {
+    "alert_uid": "82e32d46-33f2-54db-8c07-7186eff8e171",
+    "ts": 1798192498.45,
+    "src_ip": "127.0.0.1",
+    "category": "auth",
+    "rule_id": "R_BRUTE_SUCCESS",
+    "severity": 1,
+    "confidence": 0.8,
+    "session_key": "ip:127.0.0.1"
+  },
+  {
+    "alert_uid": "f7bec7d4-f5b3-5c54-b4a8-244da8e57c80",
+    "ts": 1798192499.758,
+    "src_ip": "127.0.0.1",
+    "category": "auth",
+    "rule_id": "R_BRUTE_SUCCESS",
+    "severity": 1,
+    "confidence": 0.8,
+    "session_key": "ip:127.0.0.1"
+  },
+  {
+    "alert_uid": "f8f389f4-2699-59d5-9961-ed3a5fe5255a",
+    "ts": 1798192500,
+    "src_ip": "202.12.27.33",
+    "category": "scan",
+    "rule_id": "R_SCAN_404",
+    "engine": "fused",
+    "severity": 1,
+    "confidence": 0.6734,
+    "path_template": null,
+    "model_score": 0.6667,
+    "evidence": "AUTH,BRUTE,EXPLOIT,RECON",
+    "session_key": "ip:202.12.27.33"
+  },
+  {
+    "alert_uid": "8c622c61-d9ba-57f5-a6eb-6172692db382",
+    "ts": 1798192521.013,
+    "src_ip": "127.0.0.1",
+    "category": "auth",
+    "rule_id": "R_BRUTE_SUCCESS",
+    "severity": 1,
+    "confidence": 0.8,
+    "session_key": "ip:127.0.0.1"
+  },
+  {
+    "alert_uid": "87153f73-c800-58f2-aa09-afdeaa817d59",
+    "ts": 1798192532.552,
+    "src_ip": "127.0.0.1",
+    "category": "brute",
+    "rule_id": "R_BRUTE",
+    "severity": 1,
+    "confidence": 0.8,
+    "session_key": "ip:127.0.0.1"
+  },
+  {
+    "alert_uid": "cbb0a33b-f424-5a8e-8b13-10e8c0ac47a4",
+    "ts": 1798192534.721,
+    "src_ip": "127.0.0.1",
+    "category": "auth",
+    "rule_id": "R_BRUTE_SUCCESS",
+    "severity": 1,
+    "confidence": 0.8,
+    "session_key": "ip:127.0.0.1"
+  },
+  {
+    "alert_uid": "b4ebc9cf-d2ec-576f-9e56-ec72a799be4a",
+    "ts": 1798192591.495,
+    "src_ip": "127.0.0.1",
+    "category": "auth",
+    "rule_id": "R_BRUTE_SUCCESS",
+    "severity": 1,
+    "confidence": 0.8,
+    "session_key": "ip:127.0.0.1"
+  },
+  {
+    "alert_uid": "f822faef-ddff-52be-ad08-bfbffd12f674",
+    "ts": 1798192625.749,
+    "src_ip": "127.0.0.1",
+    "category": "auth",
+    "rule_id": "R_BRUTE_SUCCESS",
+    "severity": 1,
+    "confidence": 0.8,
+    "session_key": "ip:127.0.0.1"
+  },
+  {
+    "alert_uid": "2db74a5e-b633-511d-b06d-ab3064ec6fe3",
+    "ts": 1798192651.399,
+    "src_ip": "127.0.0.1",
+    "category": "auth",
+    "rule_id": "R_BRUTE_SUCCESS",
+    "severity": 1,
+    "confidence": 0.8,
+    "session_key": "ip:127.0.0.1"
+  },
+  {
+    "alert_uid": "3befc1f7-76cc-5984-8a0a-224a4c354879",
+    "ts": 1798192667.539,
+    "src_ip": "127.0.0.1",
+    "category": "auth",
+    "rule_id": "R_BRUTE_SUCCESS",
+    "severity": 1,
+    "confidence": 0.8,
+    "session_key": "ip:127.0.0.1"
+  }
+]

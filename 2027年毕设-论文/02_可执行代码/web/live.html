@@ -31,7 +31,7 @@
 
     <div class="nav-item" data-view="geo">
       <span class="ico"><svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4"><circle cx="8" cy="8" r="6"/><path d="M2 8h12M8 2c2 1.9 3 3.9 3 6s-1 4.1-3 6M8 2C6 3.9 5 5.9 5 8s1 4.1 3 6"/></svg></span>
-      全球攻击路线
+      溯源地图
       <span class="tag" id="navGeoCount">0</span>
     </div>
 
@@ -55,7 +55,12 @@
 
     <div class="nav-item" data-view="pipeline">
       <span class="ico"><svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M2 5h9M8 2l3 3-3 3M14 11H5M8 8l-3 3 3 3"/></svg></span>
-      数据链路
+      数据流水线
+    </div>
+
+    <div class="nav-item" data-view="exp">
+      <span class="ico"><svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M3 13V7M8 13V3M13 13V9"/></svg></span>
+      实验对比
     </div>
 
     <div class="side-foot">
@@ -71,11 +76,11 @@
     <header class="topbar">
       <div class="lv-flex">
         <span class="page-title" id="pageTitle">实时总览</span>
-        <span class="page-sub" id="pageSub">真实 MySQL 数据 · 每 3 秒自动刷新</span>
+        <span class="page-sub" id="pageSub">MySQL 在线 · 每 3 秒自动刷新</span>
       </div>
 
       <div class="status">
-        <span class="pill" id="livePill" title="所有指标均来自 MySQL / Kafka 的真实运行数据；本页不使用前端模拟数据">
+        <span class="pill" id="livePill" title="所有指标来自 MySQL / Kafka 的在线状态，每 3 秒刷新">
           <i class="dot" id="liveDot"></i><span id="liveState">连接中…</span>
         </span>
         <span class="pill" title="Kafka web-access + web-login 的 end offset 合计（累计接入消息）">
@@ -86,7 +91,8 @@
         <span class="clock" id="clock">--:--:--</span>
         <div class="theme-sw" id="themeSw"></div>
         <button class="btn" id="btnFull" title="进入 / 退出全屏">全屏</button>
-        <button class="btn" id="btnRefresh" title="立即重新拉取真实数据">刷新</button>
+        <button class="btn" id="btnAuto" title="暂停 / 恢复自动刷新">自动刷新</button>
+        <button class="btn" id="btnRefresh" title="立即刷新数据">刷新</button>
       </div>
     </header>
 
@@ -95,7 +101,13 @@
       <!-- ================= 1. 实时总览 ================= -->
       <section class="view active" id="view-overview">
 
-        <div class="grid-kpi">
+        <div class="grid-kpi lv-kpi5">
+          <div class="card kpi accent-cyan">
+            <div class="lbl">总流量 <span class="lv-tag">Kafka</span></div>
+            <div class="val" id="tTotal">—<small>条</small></div>
+            <div class="lv-mini-stack" title="access / login 消息构成"><i id="tAccessBar"></i><i id="tLoginBar"></i></div>
+            <div class="foot"><span class="delta" id="tTotalD">—</span><span class="delta" id="tRate">—</span></div>
+          </div>
           <div class="card kpi accent-cyan">
             <div class="lbl">告警总数 <span class="lv-tag">alert</span></div>
             <div class="val" id="kTotal">—<small>条</small></div>
@@ -160,7 +172,7 @@
             <div class="card-b" id="latestChain"></div>
           </div>
           <div class="card">
-            <div class="card-h"><h3>数据来源与口径</h3><span class="sub">真实数据 · 非模拟</span></div>
+            <div class="card-h"><h3>数据来源与口径</h3><span class="sub">来源可追溯 · 每 3 秒刷新</span></div>
             <div class="card-b lv-kv" id="dataNotes"></div>
           </div>
         </div>
@@ -194,16 +206,30 @@
         <div class="ov-grid lv-geo-grid">
           <div class="card">
             <div class="card-h">
-              <h3>全球攻击路线</h3>
-              <span class="sub">Natural Earth 1:110m · 来源 = ip-api.com GeoIP</span>
+              <h3>溯源地图 · 全球攻击路线</h3>
+              <span class="sub">Natural Earth 1:110m · GeoIP: ip-api.com · 滚轮缩放 / 拖拽平移</span>
               <span class="lv-sub-legend">
                 <span><i style="background:var(--red)"></i>攻击源</span>
-                <span><i style="background:var(--cyan)"></i>目标</span>
+                <span><i style="background:var(--cyan)"></i>本机 IP</span>
               </span>
             </div>
             <div class="card-b lv-geomap-wrap">
-              <div id="geoMap" class="lv-geomap"></div>
-              <div id="geoEmpty" class="lv-geo-empty" style="display:none">还没有可地理定位的公网告警源 — 正在等待 X-Forwarded-For 演练流量，或真实公网来源的告警</div>
+              <div class="lv-geomap-stage">
+                <div id="geoMap" class="lv-geomap"></div>
+                <div class="lv-geo-ctrls" aria-label="地图缩放控制">
+                  <button class="lv-geo-btn" id="geoZoomIn" title="放大">＋</button>
+                  <button class="lv-geo-btn" id="geoZoomOut" title="缩小">－</button>
+                  <button class="lv-geo-btn wide" id="geoReset" title="回到 1×">重置</button>
+                  <button class="lv-geo-btn wide" id="geoLocate" title="定位到本机 IP 位置">定位本机</button>
+                </div>
+                <div class="lv-geo-zoomval" id="geoZoomVal">1.0×</div>
+                <div class="lv-geo-scale" id="geoScale" title="图形比例尺随缩放变化">
+                  <span class="lv-geo-scale-bar" id="geoScaleBar"></span>
+                  <span id="geoScaleTxt">—</span>
+                  <span id="geoScaleCm" class="lv-geo-scale-cm">—</span>
+                </div>
+                <div id="geoEmpty" class="lv-geo-empty" style="display:none">还没有可定位的公网告警源 — 等待 X-Forwarded-For 演练源，或来自公网地址的告警</div>
+              </div>
               <div class="lv-geo-foot" id="geoFoot">—</div>
             </div>
           </div>
@@ -222,7 +248,7 @@
             <div class="card-b" id="geoInternal"></div>
           </div>
           <div class="card">
-            <div class="card-h"><h3>地图数据口径</h3><span class="sub">真实 GeoIP · 可追溯</span></div>
+            <div class="card-h"><h3>地图数据口径</h3><span class="sub">GeoIP 归属 · ip-api.com</span></div>
             <div class="card-b lv-kv" id="geoNotes"></div>
           </div>
         </div>
@@ -253,7 +279,7 @@
               </tr></thead>
               <tbody id="alertsBody"></tbody>
             </table>
-            <div id="alertsEmpty" class="lv-empty" style="display:none">没有符合筛选条件的真实告警</div>
+            <div id="alertsEmpty" class="lv-empty" style="display:none">没有符合筛选条件的告警</div>
           </div>
         </div>
       </section>
@@ -268,11 +294,11 @@
       <section class="view" id="view-dataset">
         <div class="lv-dataset-hero">
           <div>
-            <div class="lv-eyebrow">下载数据 · 真实基准</div>
+            <div class="lv-eyebrow">下载数据 · CICIDS2017</div>
             <h2>CICIDS2017 · 流量侧数据基准</h2>
-            <p>读取你已下载的 <b>03_数据/CICIDS2017</b> 的 8 个官方 flow CSV，经全量聚合后用于“真实数据规模 / 标签构成 / 采集分布”的离线基准。它不参与实时日志告警计数，也不含前端模拟值。</p>
+            <p>读取 03_数据/CICIDS2017 的 8 个官方 flow CSV，经全量聚合后用于规模 / 标签构成 / 采集分布的离线基准；它不参与实时告警计数。</p>
           </div>
-          <div class="lv-dataset-badge"><span id="dsRows">—</span><small>条真实 flow</small></div>
+          <div class="lv-dataset-badge"><span id="dsRows">—</span><small>条 flow</small></div>
         </div>
 
         <div class="grid-kpi">
@@ -299,15 +325,89 @@
         </div>
       </section>
 
-      <!-- ================= 5. 数据链路 ================= -->
+      <!-- ================= 5. 数据流水线 ================= -->
       <section class="view" id="view-pipeline">
+        <div class="card lv-flow-card">
+          <div class="card-h"><h3>端到端数据流水线</h3><span class="sub">实时计数 · 箭头即流向</span></div>
+          <div class="card-b"><div id="pipeFlow" class="lv-flow"></div></div>
+        </div>
         <div class="card">
-          <div class="card-h"><h3>真实数据链路</h3><span class="sub">从靶站日志到本页的每一跳</span></div>
+          <div class="card-h"><h3>逐跳说明</h3><span class="sub">从靶站日志到本页的每一跳</span></div>
           <div class="card-b" id="pipeList"></div>
         </div>
         <div class="card" style="margin-top:12px">
           <div class="card-h"><h3>实时状态</h3><span class="sub">来自 /api/live/overview</span></div>
           <div class="card-b lv-kv" id="pipeStatus"></div>
+        </div>
+      </section>
+
+      <!-- ================= 6. 实验对比 ================= -->
+      <section class="view" id="view-exp">
+        <div class="lv-exp-hero">
+          <div>
+            <div class="lv-eyebrow">EXPERIMENT · 本轮离线复算</div>
+            <h2>规则 / 单模型 / 并集 / 加权融合</h2>
+            <p id="expSub">正在读取本轮 lake events 的离线复算结果…</p>
+          </div>
+          <div class="lv-exp-badge"><span id="expBadgeValue">—</span><small>E4 测试集 F1</small></div>
+        </div>
+
+        <div class="grid-kpi">
+          <div class="card kpi accent-cyan">
+            <div class="lbl">最佳单引擎（验证集 F1）</div>
+            <div class="val" style="font-size:20px" id="expBest">—</div>
+            <div class="foot"><span class="delta" id="expBestD">—</span></div>
+          </div>
+          <div class="card kpi accent-violet">
+            <div class="lbl">E4 加权融合 · 测试集 F1</div>
+            <div class="val" id="expF1">—</div>
+            <div class="foot"><span class="delta" id="expF1D">—</span></div>
+          </div>
+          <div class="card kpi accent-red">
+            <div class="lbl">E4 告警量 / 最佳单引擎</div>
+            <div class="val" id="expAlerts">—</div>
+            <div class="foot"><span class="delta" id="expAlertsD">—</span></div>
+          </div>
+          <div class="card kpi accent-green">
+            <div class="lbl">收敛率 ARR（相对最佳单引擎）</div>
+            <div class="val" id="expArr">—</div>
+            <div class="foot"><span class="delta" id="expArrD">—</span></div>
+          </div>
+        </div>
+
+        <div class="ov-grid">
+          <div class="card">
+            <div class="card-h">
+              <h3>测试集指标对比</h3>
+              <span class="sub" id="expChartSub">test · —</span>
+              <div class="right lv-exp-chips">
+                <button class="chip on" data-exp-metric="f1">F1</button>
+                <button class="chip" data-exp-metric="precision">精确率</button>
+                <button class="chip" data-exp-metric="recall">召回率</button>
+                <button class="chip" data-exp-metric="alerts">告警量</button>
+              </div>
+            </div>
+            <div class="card-b"><div id="expChart" class="lv-chart"></div></div>
+          </div>
+          <div class="card">
+            <div class="card-h"><h3>本轮实验设置</h3><span class="sub">validation 选阈值</span></div>
+            <div class="card-b lv-kv" id="expParams"></div>
+          </div>
+        </div>
+
+        <div class="card" style="margin-top:12px">
+          <div class="card-h"><h3>E0–E4 测试集明细</h3><span class="sub">TP / FP / FN / 精确率 / 召回率 / F1 / AUC</span></div>
+          <div class="card-b tight">
+            <table class="tbl lv-tbl">
+              <thead><tr><th>配置</th><th>做法</th><th>告警量</th><th>TP</th><th>FP</th><th>FN</th><th>精确率</th><th>召回率</th><th>F1</th><th>AUC</th></tr></thead>
+              <tbody id="expBody"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="card" style="margin-top:12px">
+          <div class="card-h"><h3>读法与边界</h3><span class="sub">小样本演示 · 不当作论文结论</span></div>
+          <div class="card-b lv-kv" id="expNotes"></div>
         </div>
       </section>
 

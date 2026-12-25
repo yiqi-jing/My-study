@@ -1,0 +1,181 @@
+[
+  {
+    "chain_uid": "3ac1b0b5-0fe7-5425-b4d4-9d9ca2a35d38",
+    "src_ip": "1.1.1.1",
+    "session_key": "ip:1.1.1.1",
+    "start_ts": 1798192200.0,
+    "end_ts": 1798192200.0,
+    "duration_sec": 0,
+    "stage_count": 1,
+    "max_stage": "RECON",
+    "confidence": 0.95,
+    "is_broken": 0,
+    "is_false": 0,
+    "label": null,
+    "gap_count": 0,
+    "missing": [],
+    "out_of_order": 0,
+    "stages": [
+      {
+        "stage": "RECON",
+        "stage_order": 1,
+        "ts": 1798192200.0,
+        "alert_uids": [
+          "b321b1d4-49f0-5907-86c1-1dd016d22a6f"
+        ],
+        "summary": "侦察扫描：短时多路径 / 敏感路径探测（1 条告警；规则=R_SCAN_404）",
+        "evidence": [
+          "AUTH,BRUTE,EXPLOIT,RECON"
+        ],
+        "late": false
+      }
+    ],
+    "start_iso": "2026-12-25T17:50:00+08:00",
+    "end_iso": "2026-12-25T17:50:00+08:00"
+  },
+  {
+    "chain_uid": "1fb4ea69-247f-5b4c-aa73-be4012ce2311",
+    "src_ip": "127.0.0.1",
+    "session_key": "ip:127.0.0.1",
+    "start_ts": 1798192221.299,
+    "end_ts": 1798192667.539,
+    "duration_sec": 446,
+    "stage_count": 2,
+    "max_stage": "AUTH",
+    "confidence": 0.69,
+    "is_broken": 1,
+    "is_false": 0,
+    "label": null,
+    "gap_count": 3,
+    "missing": [
+      "RECON",
+      "BRUTE"
+    ],
+    "out_of_order": 1,
+    "stages": [
+      {
+        "stage": "BRUTE",
+        "stage_order": 2,
+        "ts": 1798192240.469,
+        "alert_uids": [
+          "a4f00541-8a71-5f2a-8aaf-fbe184edb12f",
+          "87153f73-c800-58f2-aa09-afdeaa817d59"
+        ],
+        "summary": "口令爆破：登录失败集中出现（2 条告警；规则=R_BRUTE）",
+        "evidence": [
+          null
+        ],
+        "late": true
+      },
+      {
+        "stage": "AUTH",
+        "stage_order": 3,
+        "ts": 1798192221.299,
+        "alert_uids": [
+          "3ceed551-146e-5a35-b7d5-bcbe33077645",
+          "933187d5-a977-5a72-9c36-f7e4857aa528",
+          "54822771-d70f-5292-9fa3-7b38dd2a8c5e",
+          "74391806-3a37-5fe2-b35d-1e0eafcf2197",
+          "f819ae5f-5e51-5458-a2fe-c0e536441954",
+          "4ef680ab-555d-5222-8495-83a6ff9164a6",
+          "b680e869-d7f1-5f2a-8894-f4cfe13b4ae5",
+          "dc6556a6-962f-51b8-b181-12acbc331e00",
+          "9e929f2b-d2a4-50f0-9701-0c457b0792ee",
+          "3635f651-63f7-5a95-a7d0-0f54d84e14be",
+          "15cdedfa-1bb5-555f-9f68-e6d939768b2a",
+          "d1f70e3d-fc55-5217-aa63-3faa8357e0f5",
+          "7fa64bd2-9fc7-5b4b-8fd3-df892f4cba95",
+          "557f839e-668a-5b5b-ad4b-78b2fa9c0d69",
+          "34b3c61e-463c-542e-9cbf-adf76ac397b7",
+          "da568372-5932-59c7-8d60-e584a9742100",
+          "5f4f1417-aa1d-5edb-bb92-863d5b45bb2e",
+          "dcf9127e-ef65-579f-af86-1946f8734b6e",
+          "82e32d46-33f2-54db-8c07-7186eff8e171",
+          "f7bec7d4-f5b3-5c54-b4a8-244da8e57c80",
+          "8c622c61-d9ba-57f5-a6eb-6172692db382",
+          "cbb0a33b-f424-5a8e-8b13-10e8c0ac47a4",
+          "b4ebc9cf-d2ec-576f-9e56-ec72a799be4a",
+          "f822faef-ddff-52be-ad08-bfbffd12f674",
+          "2db74a5e-b633-511d-b06d-ab3064ec6fe3",
+          "3befc1f7-76cc-5984-8a0a-224a4c354879"
+        ],
+        "summary": "账户失陷：爆破后登录成功（26 条告警；规则=R_BRUTE_SUCCESS）",
+        "evidence": [
+          null
+        ],
+        "late": false
+      }
+    ],
+    "start_iso": "2026-12-25T17:50:21+08:00",
+    "end_iso": "2026-12-25T17:57:47+08:00"
+  },
+  {
+    "chain_uid": "ef77e71e-967f-5211-8153-35a10cf37df1",
+    "src_ip": "77.88.8.8",
+    "session_key": "ip:77.88.8.8",
+    "start_ts": 1798192320.0,
+    "end_ts": 1798192380.0,
+    "duration_sec": 60,
+    "stage_count": 1,
+    "max_stage": "RECON",
+    "confidence": 0.95,
+    "is_broken": 0,
+    "is_false": 0,
+    "label": null,
+    "gap_count": 0,
+    "missing": [],
+    "out_of_order": 0,
+    "stages": [
+      {
+        "stage": "RECON",
+        "stage_order": 1,
+        "ts": 1798192320.0,
+        "alert_uids": [
+          "435a4b76-d297-5ec4-9ecb-f41d7488cad6",
+          "0c0c7d4e-93f8-597d-9861-b141a079c2dd"
+        ],
+        "summary": "侦察扫描：短时多路径 / 敏感路径探测（2 条告警；规则=R_RECON_SENS）",
+        "evidence": [
+          "RECON"
+        ],
+        "late": false
+      }
+    ],
+    "start_iso": "2026-12-25T17:52:00+08:00",
+    "end_iso": "2026-12-25T17:53:00+08:00"
+  },
+  {
+    "chain_uid": "888a9755-063b-5ad0-8251-bfaaafcb6eca",
+    "src_ip": "202.12.27.33",
+    "session_key": "ip:202.12.27.33",
+    "start_ts": 1798192500.0,
+    "end_ts": 1798192500.0,
+    "duration_sec": 0,
+    "stage_count": 1,
+    "max_stage": "RECON",
+    "confidence": 0.95,
+    "is_broken": 0,
+    "is_false": 0,
+    "label": null,
+    "gap_count": 0,
+    "missing": [],
+    "out_of_order": 0,
+    "stages": [
+      {
+        "stage": "RECON",
+        "stage_order": 1,
+        "ts": 1798192500.0,
+        "alert_uids": [
+          "f8f389f4-2699-59d5-9961-ed3a5fe5255a"
+        ],
+        "summary": "侦察扫描：短时多路径 / 敏感路径探测（1 条告警；规则=R_SCAN_404）",
+        "evidence": [
+          "AUTH,BRUTE,EXPLOIT,RECON"
+        ],
+        "late": false
+      }
+    ],
+    "start_iso": "2026-12-25T17:55:00+08:00",
+    "end_iso": "2026-12-25T17:55:00+08:00"
+  }
+]

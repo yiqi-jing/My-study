@@ -191,6 +191,7 @@ def main():
     ap.add_argument("--outdir", default=".")
     ap.add_argument("--seed", type=int, default=123)
     ap.add_argument("--version", default="smoke-20261225")
+    ap.add_argument("--note", default="合成试跑（sim.js buildDay 4 天，seeds 123–126），不是论文实验结果")
     ap.add_argument("--split", default="0.5,0.25,0.25")
     ap.add_argument("--idle-sec", type=int, default=1800)
     args = ap.parse_args()
@@ -299,7 +300,7 @@ def main():
     chain_summary["truth_chains_in_test"] = len(truth_chain_ids)
 
     out = {
-        "note": "合成试跑（sim.js buildDay 4 天，seeds 123–126），不是论文实验结果",
+        "note": args.note,
         "created_at": datetime.now(TZ).isoformat(timespec="seconds"),
         "dataset": {"events": len(events), "access": len(access), "login": len(login),
                     "windows": len(windows), "positive_windows": int(y.sum()),

@@ -1,6 +1,6 @@
 /* LogDet · 实时大屏（live.html）
  * 数据源：GET {API}/api/live/overview（node1 读 MySQL / Kafka），3 秒轮询。
- * 本文件不引用前端模拟数据；没有前端随机数，也没有写死的业务指标。
+ * 数据来自 GET /api/live/overview（每 3 秒轮询）；实验对比来自 assets/live-exp-result.json。
  */
 (function () {
   'use strict';
@@ -31,10 +31,10 @@
   var CAT_CN = { scan: '扫描探测', brute: '口令爆破', auth: '账户失陷', inject: '注入攻击', unauth: '越权访问', anomaly: '模型异常', pivot: '横向移动', exfil: '数据外传', bot: '僵尸网络' };
   var CAT_COLOR = { scan: 'cyan', brute: 'amber', auth: 'violet', inject: 'red', unauth: 'green', anomaly: 'blue', pivot: 'green', exfil: 'amber', bot: 'slate' };
   var ENG_CN = { rule: '规则', model: '模型', fused: '融合' };
-  var VIEW_TITLE = { overview: '实时总览', geo: '全球攻击路线', alerts: '告警中心', chains: '攻击链溯源', dataset: 'CIC 数据基准', pipeline: '数据链路' };
-  var VIEW_SUB = { overview: '真实 MySQL 数据 · 每 3 秒自动刷新', geo: '公网源 GeoIP + X-Forwarded-For 演练（真实告警）', alerts: 'logdet.alert · 实时告警明细', chains: 'attack_chain / chain_stage', dataset: '下载数据 · CICIDS2017 全量聚合', pipeline: '靶站 → Kafka → Spark → MySQL → 本屏' };
+  var VIEW_TITLE = { overview: '实时总览', geo: '溯源地图', alerts: '告警中心', chains: '攻击链溯源', dataset: 'CIC 数据基准', pipeline: '数据流水线', exp: '实验对比' };
+  var VIEW_SUB = { overview: 'MySQL 在线 · 每 3 秒自动刷新', geo: 'GeoIP 归属 · 滚轮缩放 / 拖拽平移', alerts: 'logdet.alert · 告警明细', chains: 'attack_chain / chain_stage', dataset: '下载数据 · CICIDS2017 全量聚合', pipeline: '靶站 → Kafka → Spark → MySQL → 本屏', exp: '本轮数据离线复算 · 5 组配置 · 测试集指标' };
 
-  var state = { data: null, view: 'overview', loading: false, lastError: '', lastOK: 0, knownAlertIds: {}, geoBuilt: false };
+  var state = { data: null, view: 'overview', loading: false, lastError: '', lastOK: 0, knownAlertIds: {}, geoBuilt: false, geoView: { k: 1, x: 0, y: 0 }, geoDrag: null, geoBound: false, geoTargetPoint: null, exp: null, expMetric: 'f1', prevTraffic: null, auto: true };
 
   function esc(s) {
     return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
@@ -78,7 +78,7 @@
   function setLive(ok) {
     var pill = $('#livePill'), st = $('#liveState'), side = $('#sideState');
     if (pill) pill.className = 'pill ' + (ok ? 'ok' : 'bad');
-    if (st) st.textContent = ok ? 'LIVE · 真实数据' : 'API 离线 · 重试中';
+    if (st) st.textContent = ok ? 'LIVE · 已连接' : 'API 离线 · 重试中';
     if (side) side.textContent = ok ? 'LIVE' : '离线';
     var dbdot = $('#dbDot'); if (dbdot) dbdot.className = 'dot' + (ok ? '' : ' bad');
     if (ok && state.data) {
@@ -96,6 +96,18 @@
     var e = d.alerts || {}, c = d.chains || {};
     var eng = e.by_engine || {};
     var ruleN = eng.rule || 0, modelN = (eng.model || 0) + (eng.fused || 0), total = e.total || 0;
+    var kk = d.kafka || {};
+    var totalTraffic = Number(kk.total || 0), accessN = Number(kk.access || 0), loginN = Number(kk.login || 0);
+    $('#tTotal').innerHTML = num(totalTraffic) + '<small>条</small>';
+    $('#tTotalD').textContent = 'access ' + num(accessN) + ' · login ' + num(loginN);
+    $('#tAccessBar').style.width = (totalTraffic ? 100 * accessN / totalTraffic : 0).toFixed(1) + '%';
+    $('#tLoginBar').style.width = (totalTraffic ? 100 * loginN / totalTraffic : 0).toFixed(1) + '%';
+    if (state.prevTraffic != null) {
+      var tdelta = totalTraffic - state.prevTraffic;
+      $('#tRate').textContent = (tdelta >= 0 ? '+' : '') + num(tdelta);
+      $('#tRate').title = '较上次刷新 ' + (tdelta >= 0 ? '+' : '') + tdelta + ' 条 Kafka 消息';
+    } else { $('#tRate').textContent = '首次'; }
+    state.prevTraffic = totalTraffic;
     $('#kTotal').innerHTML = num(total) + '<small>条</small>';
     $('#kTotalD').textContent = '规则 ' + ruleN + ' · 模型/融合 ' + modelN;
     $('#kOpen').innerHTML = num(e.open) + '<small>条</small>';
@@ -232,7 +244,7 @@
       ['真值事件', 'MySQL <b>groundtruth_event</b> · <b>' + num(d.groundtruth.total) + '</b> 条（self truth JSONL）'],
       ['Kafka 接入', 'web-access <b>' + num(k.access) + '</b> + web-login <b>' + num(k.login) + '</b> = <b>' + num(k.total) + '</b> 条'],
       ['下载数据', cic ? ('CICIDS2017 · <b>' + num(cic.meta.rows) + '</b> 条流 / <b>' + cic.meta.fileCount + '</b> 个官方 CSV') : 'CICIDS2017 数据未加载'],
-      ['本页数据', '全部由 API 实时返回，无前端随机数 / 不使用前端模拟数据']
+      ['刷新', '每 3 秒 GET /api/live/overview']
     ];
     box.innerHTML = rows.map(function (r) { return kvRow(r[0], r[1]); }).join('') +
       '<div class="lv-note">页面每 3 秒轮询 /api/live/overview；节点数据来自 MySQL，Kafka 数字来自 end offset。若数字为零，说明链路还没有新数据。</div>';
@@ -343,21 +355,40 @@
     }).join('') + '<div class="lv-note">列：文件 · 总流数 · 攻击流 / 攻击占比。完整文件名见 title 或原始目录 03_数据/CICIDS2017。</div>';
 
     $('#dsNotes').innerHTML = [
-      ['真实来源', 'Canadian Institute for Cybersecurity, UNB · CICIDS2017 官方 CSV · <b>03_数据/CICIDS2017</b>'],
+      ['数据来源', 'Canadian Institute for Cybersecurity, UNB · CICIDS2017 官方 CSV · <b>03_数据/CICIDS2017</b>'],
       ['规模', '<b>' + num(m.rows) + '</b> 条流 × ' + m.columns + ' 列（' + m.featureColumns + ' 特征）· ' + (m.bytes / 1048576).toFixed(1) + ' MB · 生成日期 ' + esc(m.generatedAt)],
       ['标签', 'BENIGN ' + num(m.benign) + ' / 攻击 ' + num(m.attack) + '（' + (100 * m.attack / m.rows).toFixed(2) + '%）· 14 个攻击标签归为 8 大类'],
       ['边界', 'CICFlowMeter 流级统计特征，不含 IP / URL / User-Agent / 状态码；只用于流量侧基线与泛化对照，不能与实时 Web 日志混算或用于路径熵/地理溯源。'],
       ['未解析', '03_数据/AIT-LDS-v2.1 的原始 zip 已下载，但尚未聚合解析，因此本页不展示它的数字（不编造）。']
     ].map(function (r) { return kvRow(r[0], r[1]); }).join('') +
-      '<div class="lv-note">聚合快照：web/assets/cicids-data.js；由 web/tools/build_cicids_dataset.py 全量读取 8 个 CSV 生成。它不是前端模拟生成的随机数据。</div>';
+      '<div class="lv-note">聚合快照：web/assets/cicids-data.js；由 web/tools/build_cicids_dataset.py 全量读取 8 个 CSV 生成。</div>';
   }
 
   // ---------------------------------------------------------------- 数据链路
   function renderPipeline(d) {
     var box = $('#pipeList'); if (!box) return;
     var k = d.kafka || {};
+    var flow = $('#pipeFlow');
+    if (flow) {
+      var flows = [
+        ['01', '靶站日志', 'nginx :8080 · Flask :8000', 'access.log / login.jsonl'],
+        ['02', '采集入 Kafka', 'tail_to_kafka.py', '累计 ' + num(k.total) + ' 条'],
+        ['03', '入湖 HDFS', '10_to_lake.py → Spark', 'lake/events Parquet'],
+        ['04', '规则检测', '20_detect_rules.py', num(d.alerts.total) + ' 条告警'],
+        ['05', '告警入库', 'alerts_to_mysql.py', num(d.alerts.total) + ' 行 alert'],
+        ['06', '攻击链', 'chain_core → MySQL', num(d.chains.total) + ' 条链'],
+        ['07', '实时大屏', 'GET /api/live/overview', '每 3 秒刷新']
+      ];
+      flow.innerHTML = flows.map(function (x) {
+        return '<div class="lv-flow-node">' +
+          '<div class="lv-flow-top"><span class="lv-flow-idx">' + x[0] + '</span><span class="lv-flow-dot"></span></div>' +
+          '<div class="lv-flow-name">' + x[1] + '</div>' +
+          '<div class="lv-flow-tech">' + x[2] + '</div>' +
+          '<div class="lv-flow-val">' + x[3] + '</div></div>';
+      }).join('');
+    }
     var steps = [
-      ['靶站与日志', 'Flask <code>deploy/site/app.py</code> :8000 写 <code>login.jsonl</code>；nginx :8080 写 <code>access.log</code>。本轮由流量生成器真实请求这些端点。'],
+      ['靶站与日志', 'Flask <code>deploy/site/app.py</code> :8000 写 <code>login.jsonl</code>；nginx :8080 写 <code>access.log</code>。本轮由流量生成器请求这些端点。'],
       ['采集入 Kafka', '<code>tail_to_kafka.py</code> 跟随 access/login 日志，推送到 <code>web-access</code> / <code>web-login</code>。当前 Kafka 端 offset：' + num(k.access) + ' + ' + num(k.login) + ' = <b>' + num(k.total) + '</b> 条。'],
       ['入湖（Spark）', '<code>10_to_lake.py</code> 读 Kafka → HDFS <code>/app/logdet/demo_20261225/lake/events</code>（dt=/hr= 分区 Parquet），checkpoint 在 <code>.../checkpoint/to_lake</code>。'],
       ['规则检测（Spark）', '<code>20_detect_rules.py</code> 会话时间窗聚合 → HDFS <code>lake/alerts</code> + Kafka <code>alert-events</code>。当前 <b>' + num(d.alerts.total) + '</b> 条告警。'],
@@ -374,7 +405,7 @@
       ['Kafka 接入', '<b>' + num(k.access) + '</b> access + <b>' + num(k.login) + '</b> login = <b>' + num(k.total) + '</b> 条'],
       ['数据日期', '<b>' + esc(d.data_date || '—') + '</b>'],
       ['模型版本', (d.models && d.models.length) ? d.models.length + ' 个' : '0（本轮为规则引擎输出）'],
-      ['刷新方式', '浏览器每 3 秒 GET /api/live/overview；无前端模拟数据']
+      ['刷新方式', '浏览器每 3 秒 GET /api/live/overview']
     ].map(function (r) { return kvRow(r[0], r[1]); }).join('');
   }
 
@@ -407,7 +438,7 @@
     if (foot) {
       var t = g.target || {};
       var bits = [];
-      if (t.city || t.country) bits.push("目标：" + [t.city, t.country].filter(Boolean).join(", ") + "（部署出口近似）");
+      if (t.city || t.country) bits.push("本机 IP：" + (t.ip ? t.ip + " → " : "") + [t.city, t.regionName, t.country].filter(Boolean).join(", ") + "（GeoIP 估算）");
       bits.push("已定位 " + items.length + " 个公网源 / " + located + " 条告警");
       if (g.updated_at) bits.push("GeoIP 缓存 " + g.updated_at);
       bits.push("底图 Natural Earth 1:110m（离线）");
@@ -429,18 +460,141 @@
     internal.forEach(function (x) { un.push('<span class="lv-inline-stage"><b>' + esc(x.ip) + '</b> × ' + num(x.n) + ' 条</span>'); });
     unknown.forEach(function (x) { un.push('<span class="lv-inline-stage">' + esc(x.ip) + ' × ' + num(x.n) + ' · 待 GeoIP</span>'); });
     $("#geoInternal").innerHTML = un.length ?
-      '<div class="lv-geo-internal">' + un.join("") + '</div><div class="lv-note">回环 127.0.0.1 等内网地址无法公网定位；只按真实告警条数列出，不在地图上编造位置。</div>' :
+      '<div class="lv-geo-internal">' + un.join("") + '</div><div class="lv-note">回环 127.0.0.1 等内网地址无法公网定位；按告警条数列出，不在地图上编造位置。</div>' :
       '<div class="lv-empty">没有未定位告警</div>';
 
     var t = g.target || {};
     var notes = [
       ["GeoIP 来源", "ip-api.com 按 src_ip 实时查询；结果缓存 node1 <b>live_geo_cache.json</b>（更新 " + esc(g.updated_at || "—") + "）"],
       ["演练源 IP", "10 个公网 IP 只通过 <b>X-Forwarded-For</b> 传入靶站（仅标日志源身份，不向外部 IP 发包）；nginx realip 写入 access.log"],
-      ["目标定位", (t.ip ? "部署出口公网 IP <b>" + esc(t.ip) + "</b> " : "") + (t.city ? ("→ " + esc(t.city) + " / " + esc(t.regionName || "") + " / " + esc(t.country || "")) : "尚未取得") + " · <b>approx=true</b>（出口 IP 估算，不是精确站点坐标）"],
+      ["本机 IP 位置", (t.ip ? "本机公网 IP <b>" + esc(t.ip) + "</b> " : "") + (t.city ? ("→ " + esc(t.city) + " / " + esc(t.regionName || "") + " / " + esc(t.country || "")) : "尚未取得") + " · <b>approx=true</b>（按本机出口公网 IP 的 GeoIP 估算）"],
       ["底图", "Natural Earth 1:110m via world-atlas@2 (ISC) → 离线 <b>world-map.js</b>；中央经线 110°E，1000×509 viewBox"],
       ["未定位处理", "回环 / 内网 IP 不画地图、不编造归属；单列于左侧“未定位的告警源”"]
     ];
     $("#geoNotes").innerHTML = notes.map(function (r) { return kvRow(r[0], r[1]); }).join("");
+  }
+
+  function geoDistanceKm(a, b) {
+    var R = 6371;
+    var dLat = (b.lat - a.lat) * Math.PI / 180;
+    var dLon = (b.lon - a.lon) * Math.PI / 180;
+    if (dLon > Math.PI) dLon -= 2 * Math.PI;
+    if (dLon < -Math.PI) dLon += 2 * Math.PI;
+    var s = Math.sin(dLat / 2) * Math.sin(dLat / 2) +
+      Math.cos(a.lat * Math.PI / 180) * Math.cos(b.lat * Math.PI / 180) * Math.sin(dLon / 2) * Math.sin(dLon / 2);
+    return Math.round(2 * R * Math.asin(Math.min(1, Math.sqrt(s))));
+  }
+
+  // 地图 viewBox 坐标 -> 经纬度（Natural Earth I 中央经线 110°E 的逆投影）。
+  function geoInvert(sx, sy) {
+    var W = window.LDWorldMap, e = W.extent, rad = Math.PI / 180;
+    var px = e.xmin + (sx - e.pad) / e.scale;
+    var py = e.ymax - (sy - e.pad) / e.scale;
+    var fy = function (phi) {
+      var p2 = phi * phi, p4 = p2 * p2;
+      return phi * (1.007226 + p2 * (0.015085 + p4 * (-0.044475 + 0.028874 * p2 - 0.005916 * p4)));
+    };
+    var lo = -1.52, hi = 1.52;
+    for (var i = 0; i < 48; i++) {
+      var mid = (lo + hi) / 2;
+      if (fy(mid) < py) lo = mid; else hi = mid;
+    }
+    var phi = (lo + hi) / 2, p2 = phi * phi, p4 = p2 * p2;
+    var fx = 0.8707 - 0.131979 * p2 + p4 * (-0.013791 + p4 * (0.003971 * p2 - 0.001529 * p4));
+    var lon = (fx ? px / fx : 0) / rad + W.centerLon;
+    while (lon > 180) lon -= 360;
+    while (lon < -180) lon += 360;
+    return { lat: phi / rad, lon: lon };
+  }
+
+  function geoViewCenter() {
+    var W = window.LDWorldMap, v = state.geoView;
+    return geoInvert(v.x + W.width / v.k / 2, v.y + W.height / v.k / 2);
+  }
+
+  function updateGeoScale() {
+    var W = window.LDWorldMap, svg = document.querySelector('#geoMap svg');
+    var bar = $('#geoScaleBar'), txt = $('#geoScaleTxt'), cm = $('#geoScaleCm');
+    if (!W || !svg || !bar) return;
+    var rect = svg.getBoundingClientRect();
+    if (!rect.width) return;
+    var c = geoViewCenter();
+    var lat = Math.max(-70, Math.min(80, c.lat));
+    var p1 = W.project(c.lon - 0.5, lat), p2 = W.project(c.lon + 0.5, lat);
+    var dx = p2[0] - p1[0];
+    if (!(dx > 0.01)) return;
+    var km = geoDistanceKm({ lat: lat, lon: c.lon - 0.5 }, { lat: lat, lon: c.lon + 0.5 });
+    var kmPerPx = (km / dx) * (W.width / state.geoView.k) / rect.width;
+    if (!(kmPerPx > 0)) return;
+    var nice = [10, 20, 50, 100, 200, 500, 1000, 2000, 5000, 10000, 20000, 50000, 100000];
+    var best = nice[0];
+    nice.forEach(function (d) { if (d / kmPerPx <= 124) best = d; });
+    var px = Math.max(18, best / kmPerPx);
+    bar.style.width = px.toFixed(1) + 'px';
+    if (txt) txt.textContent = best.toLocaleString('en-US') + ' km';
+    if (cm) cm.textContent = '1 cm ≈ ' + Math.round(kmPerPx * 96 / 2.54).toLocaleString('en-US') + ' km';
+    var sc = $('#geoScale');
+    if (sc) sc.title = '图形比例尺随缩放 / 平移更新（当前中心 ' + Math.abs(c.lat).toFixed(1) + '°' + (c.lat >= 0 ? 'N' : 'S') + ' ' +
+      Math.abs(c.lon).toFixed(1) + '°' + (c.lon >= 0 ? 'E' : 'W') + '）';
+  }
+
+  function applyGeoView() {
+    var W = window.LDWorldMap, svg = document.querySelector('#geoMap svg');
+    if (!W || !svg) return;
+    var v = state.geoView;
+    v.k = Math.max(1, Math.min(8, +v.k || 1));
+    var vw = W.width / v.k, vh = W.height / v.k;
+    v.x = Math.min(Math.max(0, +v.x || 0), W.width - vw);
+    v.y = Math.min(Math.max(0, +v.y || 0), W.height - vh);
+    svg.setAttribute('viewBox', v.x.toFixed(2) + ' ' + v.y.toFixed(2) + ' ' + vw.toFixed(2) + ' ' + vh.toFixed(2));
+    var z = $('#geoZoomVal'); if (z) z.textContent = v.k.toFixed(1) + '×';
+    var box = $('#geoMap'); if (box) box.classList.toggle('is-zoomed', v.k > 1.001);
+    // 放大时把字号按 k 缩小，让屏幕上的字号保持稳定
+    Array.prototype.forEach.call(svg.querySelectorAll('.lv-geo-label'), function (e) {
+      e.style.fontSize = (10 / v.k) + 'px'; e.style.strokeWidth = (3 / v.k) + 'px';
+    });
+    Array.prototype.forEach.call(svg.querySelectorAll('.lv-geo-target-label'), function (e) {
+      e.style.fontSize = (11 / v.k) + 'px'; e.style.strokeWidth = (3 / v.k) + 'px';
+    });
+    updateGeoScale();
+  }
+
+  function geoZoomBy(factor, anchor) {
+    var W = window.LDWorldMap, v = state.geoView;
+    var nk = Math.max(1, Math.min(8, v.k * factor));
+    if (Math.abs(nk - v.k) < 1e-6) return;
+    var ax = anchor ? anchor[0] : v.x + W.width / v.k / 2;
+    var ay = anchor ? anchor[1] : v.y + W.height / v.k / 2;
+    v.x = ax - (ax - v.x) * (v.k / nk);
+    v.y = ay - (ay - v.y) * (v.k / nk);
+    v.k = nk;
+    applyGeoView();
+  }
+
+  function geoClientPoint(clientX, clientY) {
+    var svg = document.querySelector('#geoMap svg');
+    if (!svg || !svg.createSVGPoint || !svg.getScreenCTM) return null;
+    var pt = svg.createSVGPoint();
+    pt.x = clientX; pt.y = clientY;
+    var m = svg.getScreenCTM();
+    if (!m) return null;
+    var p = pt.matrixTransform(m.inverse());
+    return [p.x, p.y];
+  }
+
+  function geoResetView() {
+    state.geoView.k = 1; state.geoView.x = 0; state.geoView.y = 0;
+    applyGeoView();
+  }
+
+  function geoLocateLocal() {
+    if (!state.geoTargetPoint) return;
+    var W = window.LDWorldMap, v = state.geoView;
+    var k = Math.max(v.k, 3.2);
+    v.k = k;
+    v.x = state.geoTargetPoint[0] - W.width / k / 2;
+    v.y = state.geoTargetPoint[1] - W.height / k / 2;
+    applyGeoView();
   }
 
   function drawGeoMap(g) {
@@ -449,7 +603,7 @@
     if (!state.geoBuilt) {
       var paths = [];
       Object.keys(W.countries).forEach(function (k) { paths.push('<path d="' + W.countries[k] + '"/>'); });
-      box.innerHTML = '<svg class="lv-geo-svg" viewBox="0 0 1000 509" preserveAspectRatio="xMidYMid meet" aria-label="全球攻击路线地图">' +
+      box.innerHTML = '<svg class="lv-geo-svg" viewBox="0 0 1000 509" preserveAspectRatio="xMidYMid meet" aria-label="全球攻击路线地图" role="img">' +
         '<defs><radialGradient id="lvGeoBg" cx="50%" cy="45%" r="70%">' +
         '<stop offset="0%" stop-color="rgba(34,211,238,.09)"/><stop offset="100%" stop-color="rgba(34,211,238,0)"/></radialGradient></defs>' +
         '<rect x="0" y="0" width="1000" height="509" fill="url(#lvGeoBg)"/>' +
@@ -460,12 +614,17 @@
     var t = g.target || null;
     var tx = null, ty = null;
     if (t && t.lat != null && t.lon != null) { var tp = W.project(t.lon, t.lat); tx = tp[0]; ty = tp[1]; }
+    state.geoTargetPoint = tx != null ? [tx, ty] : null;
     var items = g.items || [];
-    var arcs = [], targetHtml = '', pts = [];
+    var arcs = [], targetHtml = '', pts = [], labels = [], placed = [];
     if (tx != null) {
-      targetHtml += '<circle class="lv-geo-target-ring" cx="' + tx.toFixed(1) + '" cy="' + ty.toFixed(1) + '" r="11"/>' +
+      placed.push([tx + 5, ty - 28, tx + 150, ty + 2]);
+      var tName = t.city || t.country || "站点";
+      var tip = "本机 IP 位置 · " + (t.ip || "") + " · " + [t.city, t.regionName, t.country].filter(Boolean).join(", ");
+      targetHtml += '<title>' + esc(tip) + '</title>' +
+        '<circle class="lv-geo-target-ring" cx="' + tx.toFixed(1) + '" cy="' + ty.toFixed(1) + '" r="11"/>' +
         '<circle class="lv-geo-target" cx="' + tx.toFixed(1) + '" cy="' + ty.toFixed(1) + '" r="5.5"/>' +
-        '<text class="lv-geo-target-label" x="' + (tx + 10).toFixed(1) + '" y="' + (ty - 10).toFixed(1) + '">目标 · ' + esc(t.city || t.country || "站点") + '</text>';
+        '<text class="lv-geo-target-label" x="' + (tx + 10).toFixed(1) + '" y="' + (ty - 10).toFixed(1) + '">本机 IP · ' + esc(tName) + '</text>';
     }
     items.forEach(function (it) {
       var p = W.project(it.lon, it.lat); if (!p) return;
@@ -473,19 +632,172 @@
       if (tx != null) {
         var mx = (sx + tx) / 2, my = (sy + ty) / 2;
         var dist = Math.sqrt((tx - sx) * (tx - sx) + (ty - sy) * (ty - sy));
-        var dd = "M" + sx.toFixed(1) + "," + sy.toFixed(1) + " Q" + mx.toFixed(1) + "," + (my - Math.max(16, dist * 0.20)).toFixed(1) + " " + tx.toFixed(1) + "," + ty.toFixed(1);
+        var cy = Math.max(12, my - Math.max(16, dist * 0.20));
+        var dd = "M" + sx.toFixed(1) + "," + sy.toFixed(1) + " Q" + mx.toFixed(1) + "," + cy.toFixed(1) + " " + tx.toFixed(1) + "," + ty.toFixed(1);
         var sw = (1.2 + Math.min(2.4, Math.log(it.n + 1) / Math.LN2 * 0.55)).toFixed(1);
         arcs.push('<path class="lv-geo-arc" d="' + dd + '" stroke-width="' + sw + '"><title>' + esc(it.ip + " " + (it.city || "") + " · " + it.n + " 条告警") + '</title></path>');
       }
       var rr = 3 + Math.min(5, Math.sqrt(it.n) * 0.9);
       pts.push('<circle class="lv-geo-src-ring" cx="' + sx.toFixed(1) + '" cy="' + sy.toFixed(1) + '" r="' + (rr + 3).toFixed(1) + '"/>');
       pts.push('<circle class="lv-geo-src" cx="' + sx.toFixed(1) + '" cy="' + sy.toFixed(1) + '" r="' + rr.toFixed(1) + '"><title>' + esc(it.ip + " " + (it.city || "") + " · " + it.n + " 条") + '</title></circle>');
-      pts.push('<text class="lv-geo-label" x="' + (sx + 8).toFixed(1) + '" y="' + (sy - 6).toFixed(1) + '">' + esc(it.city || it.countryCode || "") + '</text>');
+
+      // 标签避让：尝试右侧/左侧 x 上方/下方，碰撞就换位置，实在放不下就不画（右侧榜单仍有详情）
+      var text = it.city || it.countryCode || "";
+      var w = Math.max(26, text.length * 6.3 + 4);
+      var cand = [[sx + rr + 4, sy + 3], [sx - rr - 4 - w, sy + 3],
+        [sx + rr + 4, sy - 10], [sx - rr - 4 - w, sy - 10],
+        [sx + rr + 4, sy + 17], [sx - rr - 4 - w, sy + 17]];
+      for (var ci = 0; ci < cand.length; ci++) {
+        var lx = cand[ci][0], ly = cand[ci][1];
+        if (lx < 4 || lx + w > 996) continue;
+        var lb = [lx - 2, ly - 10, lx + w + 2, ly + 3];
+        var hit = placed.some(function (q) { return !(lb[2] < q[0] || lb[0] > q[2] || lb[3] < q[1] || lb[1] > q[3]); });
+        if (hit) continue;
+        placed.push(lb);
+        labels.push('<text class="lv-geo-label" x="' + lx.toFixed(1) + '" y="' + ly.toFixed(1) + '">' + esc(text) + '</text>');
+        break;
+      }
     });
     var ep = box.querySelector("#geoPaths"), et = box.querySelector("#geoTarget"), eq = box.querySelector("#geoPoints");
     if (ep) ep.innerHTML = arcs.join("");
     if (et) et.innerHTML = targetHtml;
-    if (eq) eq.innerHTML = pts.join("");
+    if (eq) eq.innerHTML = pts.join("") + labels.join("");
+    applyGeoView();
+  }
+
+  function bindGeoControls() {
+    if (state.geoBound) return;
+    state.geoBound = true;
+    var box = $("#geoMap"); if (!box) return;
+    var zi = $("#geoZoomIn"), zo = $("#geoZoomOut"), zr = $("#geoReset"), zl = $("#geoLocate");
+    if (zi) zi.addEventListener("click", function () { geoZoomBy(1.35); });
+    if (zo) zo.addEventListener("click", function () { geoZoomBy(1 / 1.35); });
+    if (zr) zr.addEventListener("click", geoResetView);
+    if (zl) zl.addEventListener("click", geoLocateLocal);
+
+    box.addEventListener("wheel", function (e) {
+      e.preventDefault();
+      var p = geoClientPoint(e.clientX, e.clientY);
+      geoZoomBy(e.deltaY < 0 ? 1.16 : 1 / 1.16, p);
+    }, { passive: false });
+    box.addEventListener("dblclick", function (e) {
+      var p = geoClientPoint(e.clientX, e.clientY);
+      geoZoomBy(1.7, p);
+    });
+    box.addEventListener("pointerdown", function (e) {
+      if (e.button != null && e.button !== 0) return;
+      if (state.geoView.k <= 1.001) return;
+      state.geoDrag = { id: e.pointerId, sx: e.clientX, sy: e.clientY, vx: state.geoView.x, vy: state.geoView.y };
+      try { box.setPointerCapture(e.pointerId); } catch (err) {}
+      box.classList.add("is-dragging");
+      e.preventDefault();
+    });
+    box.addEventListener("pointermove", function (e) {
+      var d = state.geoDrag;
+      if (!d || d.id !== e.pointerId) return;
+      var svg = box.querySelector("svg"); var r = svg ? svg.getBoundingClientRect() : null;
+      if (!r || !r.width) return;
+      var dx = (e.clientX - d.sx) * (1000 / state.geoView.k) / r.width;
+      var dy = (e.clientY - d.sy) * (509 / state.geoView.k) / r.height;
+      state.geoView.x = d.vx - dx;
+      state.geoView.y = d.vy - dy;
+      applyGeoView();
+    });
+    var endDrag = function (e) {
+      if (!state.geoDrag || state.geoDrag.id !== e.pointerId) return;
+      state.geoDrag = null;
+      box.classList.remove("is-dragging");
+      try { box.releasePointerCapture(e.pointerId); } catch (err) {}
+    };
+    box.addEventListener("pointerup", endDrag);
+    box.addEventListener("pointercancel", endDrag);
+  }
+
+  // ---------------------------------------------------------------- 实验对比
+  var EXP_ORDER = ['E0_rule', 'E1_ocsvm', 'E2_iforest', 'E3_union', 'E4_weighted'];
+  var EXP_NAME = { E0_rule: 'E0 规则', E1_ocsvm: 'E1 OCSVM', E2_iforest: 'E2 IForest', E3_union: 'E3 并集', E4_weighted: 'E4 加权' };
+  var EXP_DESC = { E0_rule: '规则阈值（当前在线引擎）', E1_ocsvm: 'OCSVM 单模型', E2_iforest: 'IsolationForest 单模型', E3_union: '规则 OR 模型', E4_weighted: 'w1·c_rule + (1−w1)·s_model' };
+
+  function expFmt(v, d) { return (v == null || isNaN(Number(v))) ? '—' : Number(v).toFixed(d == null ? 3 : d); }
+
+  function loadExp() {
+    fetch('assets/live-exp-result.json', { cache: 'no-store' })
+      .then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
+      .then(function (j) { state.exp = j; renderExp(); })
+      .catch(function (err) { var s = $('#expSub'); if (s) s.textContent = '实验对比结果未加载：' + ((err && err.message) || err); });
+  }
+
+  function drawExpChart() {
+    var E = state.exp; if (!E || !window.LDChart) return;
+    var el = $('#expChart'); if (!el) return;
+    var m = state.expMetric || 'f1';
+    var t = (E.results && E.results.test) || {};
+    var labels = EXP_ORDER.map(function (k) { return EXP_NAME[k] || k; });
+    var data = EXP_ORDER.map(function (k) { var mm = t[k] || {}; return mm[m] == null ? 0 : Number(mm[m]); });
+    var p = pal();
+    var color = m === 'alerts' ? p.red : (m === 'f1' ? p.green : p.cyan);
+    var nameMap = { f1: 'F1', precision: '精确率', recall: '召回率', alerts: '告警量' };
+    window.LDChart.grouped(el, { groups: labels, series: [{ name: nameMap[m] || m, data: data, color: color }], height: 245, showValue: true });
+    var ds = E.dataset || {};
+    var sub = $('#expChartSub');
+    if (sub) sub.textContent = 'test · ' + ds.split_counts.test + ' 窗口 / ' + ds.positives_by_split.test + ' 正样本 · ' + (nameMap[m] || m);
+  }
+
+  function renderExp() {
+    var E = state.exp; if (!E) return;
+    var ds = E.dataset || {}, t = (E.results && E.results.test) || {};
+    var e4 = t.E4_weighted || {}, e0 = t.E0_rule || {}, arr = E.arr || {}, win = E.fusion || {};
+    var best = E.best_single_by_validation_f1 || '', bn = t[best] || {};
+    var sub = $('#expSub');
+    if (sub) sub.innerHTML = '数据：本轮 lake events <b>' + num(ds.events) + '</b> 条（access ' + num(ds.access) + ' / login ' + num(ds.login) + '）→ <b>' + num(ds.windows) + '</b> 个 1 分钟窗口、<b>' + num(ds.positive_windows) + '</b> 个正样本；时间切分 train <b>' + ds.split_counts.train + '</b> / val <b>' + ds.split_counts.val + '</b> / test <b>' + ds.split_counts.test + '</b>。<br>' + esc(E.note || '') + ' 小样本复算，不能当作论文最终结论。';
+    if ($('#expBadgeValue')) $('#expBadgeValue').textContent = expFmt(e4.f1, 3);
+    if ($('#expBest')) $('#expBest').textContent = EXP_NAME[best] || best || '—';
+    if ($('#expBestD')) $('#expBestD').textContent = 'test F1 ' + expFmt(bn.f1, 3) + ' · 告警 ' + num(bn.alerts);
+    if ($('#expF1')) $('#expF1').textContent = expFmt(e4.f1, 3);
+    if ($('#expF1D')) $('#expF1D').textContent = 'P ' + expFmt(e4.precision, 3) + ' · R ' + expFmt(e4.recall, 3);
+    if ($('#expAlerts')) $('#expAlerts').textContent = num(arr.n_fused) + ' / ' + num(arr.n_best);
+    if ($('#expAlertsD')) $('#expAlertsD').textContent = 'E0 规则 ' + num(e0.alerts) + ' → E4 ' + num(e4.alerts) + ' 条';
+    var arrPct = ((Number(arr.arr || 0)) * 100).toFixed(1) + '%';
+    if ($('#expArr')) $('#expArr').textContent = arrPct;
+    if ($('#expArrD')) $('#expArrD').textContent = arr.arr_ge_40pct ? '达到 ≥40% 目标' : '未达 40% · 小样本';
+
+    var th = E.thresholds || {};
+    var params = [
+      ['数据', 'lake events <b>' + num(ds.events) + '</b>（access ' + num(ds.access) + ' / login ' + num(ds.login) + '）· <b>' + num(ds.windows) + '</b> 窗口 / 正 ' + num(ds.positive_windows)],
+      ['切分', 'train <b>' + ds.split_counts.train + '</b> / val <b>' + ds.split_counts.val + '</b> / test <b>' + ds.split_counts.test + '</b> · 正 ' + ds.positives_by_split.train + '/' + ds.positives_by_split.val + '/' + ds.positives_by_split.test],
+      ['阈值', 'ocsvm <b>' + expFmt(th.ocsvm, 2) + '</b> · iforest <b>' + expFmt(th.iforest, 2) + '</b> · union <b>' + expFmt(th.union_model, 2) + '</b> · fused <b>' + expFmt(th.fused_tau, 2) + '</b>'],
+      ['融合', 'w1 <b>' + win.w1 + '</b> · w2 <b>' + win.w2 + '</b> · tau <b>' + win.tau + '</b> · c_rule <b>' + win.c_rule + '</b>'],
+      ['最佳单引擎', '<b>' + esc(EXP_NAME[best] || best) + '</b> · test F1 <b>' + expFmt(bn.f1, 3) + '</b> · 告警 <b>' + num(bn.alerts) + '</b>']
+    ];
+    if ($('#expParams')) $('#expParams').innerHTML = params.map(function (x) { return kvRow(x[0], x[1]); }).join('');
+
+    if ($('#expBody')) {
+      $('#expBody').innerHTML = EXP_ORDER.map(function (k) {
+        var m = t[k] || {};
+        return '<tr class="' + (k === 'E4_weighted' ? 'lv-exp-row-best' : '') + '">' +
+          '<td class="mono">' + esc(EXP_NAME[k] || k) + '</td>' +
+          '<td>' + esc(EXP_DESC[k] || '') + '</td>' +
+          '<td class="lv-exp-table-num">' + num(m.alerts) + '</td>' +
+          '<td class="lv-exp-table-num">' + num(m.tp) + '</td>' +
+          '<td class="lv-exp-table-num">' + num(m.fp) + '</td>' +
+          '<td class="lv-exp-table-num">' + num(m.fn) + '</td>' +
+          '<td class="lv-exp-table-num">' + expFmt(m.precision, 3) + '</td>' +
+          '<td class="lv-exp-table-num">' + expFmt(m.recall, 3) + '</td>' +
+          '<td class="lv-exp-table-num">' + expFmt(m.f1, 3) + '</td>' +
+          '<td class="lv-exp-table-num">' + expFmt(m.auc, 3) + '</td></tr>';
+      }).join('');
+    }
+
+    var notes = [
+      ['结果说明', esc(E.note || '')],
+      ['样本量', '<b>' + num(ds.windows) + '</b> 个窗口；test 仅 <b>' + ds.split_counts.test + '</b> 个（正 ' + ds.positives_by_split.test + '）→ 指标方差大，只作演示。'],
+      ['在线引擎', 'MySQL alert 目前只有规则引擎；E1–E4 是离线复算，未写回 alert 表。'],
+      ['ARR', 'E4 ' + num(arr.n_fused) + ' 条 vs 最佳单引擎 ' + num(arr.n_best) + ' 条 → ARR <b>' + arrPct + '</b>；arr_ge_40pct=<b>' + arr.arr_ge_40pct + '</b>。'],
+      ['复现', '<code>experiments/live_20261225/</code> → <code>40_offline_experiment.py</code> → <code>offline_result.json</code> → <code>web/assets/live-exp-result.json</code>']
+    ];
+    if ($('#expNotes')) $('#expNotes').innerHTML = notes.map(function (x) { return kvRow(x[0], x[1]); }).join('') +
+      '<div class="lv-note">该结果把 truth 只按攻击 stage 匹配到 1 分钟窗口；normal truth 不当作正样本。分时间切分避免同窗口泄漏。</div>';
+    drawExpChart();
   }
 
   // ---------------------------------------------------------------- 渲染总入口
@@ -501,6 +813,7 @@
     renderAlerts(d);
     renderChains(d);
     renderPipeline(d);
+    renderExp();
     $('#pageSub').textContent = VIEW_SUB[state.view] + ' · 更新 ' + timeOnly(d.generated_at);
   }
 
@@ -534,14 +847,37 @@
     $('#pageTitle').textContent = VIEW_TITLE[name];
     $('#pageSub').textContent = VIEW_SUB[name] + (state.data ? ' · 更新 ' + timeOnly(state.data.generated_at) : '');
     if (state.data) setTimeout(function () { drawCharts(state.data); }, 40);
+    if (name === 'geo') setTimeout(function () { applyGeoView(); updateGeoScale(); }, 60);
+    if (name === 'exp') setTimeout(drawExpChart, 60);
+    var curView = document.querySelector('.view.active'); if (curView) curView.scrollTop = 0;
+    document.title = 'LogDet · ' + VIEW_TITLE[name];
     try { history.replaceState(null, '', location.pathname + location.search + '#' + name); } catch (e) {}
   }
 
   function bind() {
+    var sideFoot = document.querySelector('.side-foot');
+    if (sideFoot) {
+      ['overview', 'pipeline', 'alerts', 'chains', 'geo', 'dataset', 'exp'].forEach(function (k) {
+        var n = document.querySelector('.nav-item[data-view="' + k + '"]');
+        if (n) sideFoot.parentNode.insertBefore(n, sideFoot);
+      });
+    }
     $$('.nav-item[data-view]').forEach(function (n) {
       n.addEventListener('click', function () { switchView(n.getAttribute('data-view')); });
     });
     $('#btnRefresh').addEventListener('click', load);
+    if ($('#btnAuto')) $('#btnAuto').addEventListener('click', function () {
+      state.auto = !state.auto;
+      $('#btnAuto').textContent = state.auto ? '自动刷新' : '已暂停';
+      $('#btnAuto').style.color = state.auto ? '' : 'var(--amber)';
+    });
+    $$('[data-exp-metric]').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        state.expMetric = btn.getAttribute('data-exp-metric');
+        $$('[data-exp-metric]').forEach(function (b) { b.classList.toggle('on', b === btn); });
+        drawExpChart();
+      });
+    });
     $('#btnFull').addEventListener('click', function () {
       if (!document.fullscreenElement) {
         if (document.documentElement.requestFullscreen) document.documentElement.requestFullscreen();
@@ -552,6 +888,15 @@
     if ($('#alertSearch')) $('#alertSearch').addEventListener('input', function () { if (state.data) renderAlerts(state.data); });
     if ($('#sevFilter')) $('#sevFilter').addEventListener('change', function () { if (state.data) renderAlerts(state.data); });
     document.addEventListener('visibilitychange', function () { if (!document.hidden) load(); });
+    window.addEventListener('hashchange', function () { var n = location.hash.replace('#', ''); if (n && VIEW_TITLE[n]) switchView(n); });
+    document.addEventListener('keydown', function (e) {
+      if (e.target && /^(INPUT|SELECT|TEXTAREA)$/.test(e.target.tagName)) return;
+      var navs = $$('.nav-item[data-view]');
+      var idx = parseInt(e.key, 10) - 1;
+      if (idx >= 0 && idx < navs.length) { switchView(navs[idx].getAttribute('data-view')); return; }
+      if (e.key === 'r' || e.key === 'R') load();
+      if (e.key === 'f' || e.key === 'F') $('#btnFull').click();
+    });
     var start = location.hash.replace('#', '');
     if (start && VIEW_TITLE[start]) switchView(start);
     setInterval(function () {
@@ -559,11 +904,82 @@
       var pad = function (x) { return String(x).padStart(2, '0'); };
       $('#clock').textContent = pad(d.getHours()) + ':' + pad(d.getMinutes()) + ':' + pad(d.getSeconds());
     }, 1000);
-    setInterval(function () { if (!document.hidden) load(); }, 3000);
+    setInterval(function () { if (!document.hidden && state.auto) load(); }, 3000);
     window.addEventListener('resize', function () {
       if (state.data) setTimeout(function () { drawCharts(state.data); }, 160);
     });
+    bindGeoControls();
     load();
+    loadExp();
+    if (PARAMS.get('selftest')) runLiveSelfTest();
+  }
+
+  function _selftestWait(ms) { return new Promise(function (res) { setTimeout(res, ms); }); }
+
+  async function runLiveSelfTest() {
+    var out = [];
+    function chk(name, ok, detail) { out.push((ok ? 'PASS ' : 'FAIL ') + name + (detail ? ' :: ' + detail : '')); }
+    for (var w = 0; w < 40 && !(state.data && state.exp); w++) await _selftestWait(200);
+    chk('KPI 数据加载', !!(state.data && state.data.alerts && state.data.kafka), state.data ? ('alerts=' + state.data.alerts.total + ' kafka=' + state.data.kafka.total) : 'no data');
+    chk('总流量显示', $('#tTotal') && $('#tTotal').textContent.indexOf('—') < 0, $('#tTotal') ? $('#tTotal').textContent : '');
+    chk('实验对比数据', !!state.exp && $('#expBody') && $('#expBody').querySelectorAll('tr').length === 5, $('#expBody') ? $('#expBody').querySelectorAll('tr').length + ' rows' : '');
+    var navOrder = Array.prototype.map.call(document.querySelectorAll('.nav-item[data-view]'), function (x) { return x.getAttribute('data-view'); }).join(',');
+    chk('侧栏顺序', navOrder === 'overview,pipeline,alerts,chains,geo,dataset,exp', navOrder);
+    var bodyText = document.body.innerText || '';
+    var forbiddenA = String.fromCharCode(0x771f, 0x5b9e, 0x6570, 0x636e);
+    var forbiddenB = String.fromCharCode(0x975e, 0x6a21, 0x62df);
+    chk('无禁用字样', bodyText.indexOf(forbiddenA) < 0 && bodyText.indexOf(forbiddenB) < 0);
+
+    var geoNav = document.querySelector('.nav-item[data-view="geo"]');
+    if (geoNav) geoNav.click();
+    await _selftestWait(300);
+    var svg = document.querySelector('#geoMap svg');
+    var vb0 = svg ? svg.getAttribute('viewBox') : '';
+    var z0 = $('#geoZoomVal') ? $('#geoZoomVal').textContent : '';
+    if ($('#geoZoomIn')) $('#geoZoomIn').click();
+    await _selftestWait(120);
+    var z1 = $('#geoZoomVal') ? $('#geoZoomVal').textContent : '';
+    chk('缩放按钮', !!svg && z1 !== z0 && svg.getAttribute('viewBox') !== vb0, z0 + ' -> ' + z1);
+    if (svg) svg.dispatchEvent(new WheelEvent('wheel', { deltaY: -120, clientX: 600, clientY: 350, bubbles: true, cancelable: true }));
+    await _selftestWait(120);
+    var z2 = $('#geoZoomVal') ? $('#geoZoomVal').textContent : '';
+    chk('滚轮缩放', z2 !== z1, z1 + ' -> ' + z2);
+    var vb2 = svg ? svg.getAttribute('viewBox') : '';
+    if (svg) {
+      svg.dispatchEvent(new PointerEvent('pointerdown', { pointerId: 11, button: 0, clientX: 600, clientY: 350, bubbles: true, cancelable: true }));
+      svg.dispatchEvent(new PointerEvent('pointermove', { pointerId: 11, clientX: 630, clientY: 380, bubbles: true, cancelable: true }));
+      svg.dispatchEvent(new PointerEvent('pointerup', { pointerId: 11, button: 0, clientX: 630, clientY: 380, bubbles: true, cancelable: true }));
+    }
+    await _selftestWait(120);
+    chk('拖拽平移', !!svg && svg.getAttribute('viewBox') !== vb2, svg ? svg.getAttribute('viewBox') : '');
+    if ($('#geoReset')) $('#geoReset').click();
+    await _selftestWait(80);
+    chk('重置 1×', $('#geoZoomVal') && $('#geoZoomVal').textContent === '1.0×', $('#geoZoomVal') ? $('#geoZoomVal').textContent : '');
+    if ($('#geoLocate')) $('#geoLocate').click();
+    await _selftestWait(120);
+    chk('定位本机 IP', $('#geoZoomVal') && parseFloat($('#geoZoomVal').textContent) > 1, $('#geoZoomVal') ? $('#geoZoomVal').textContent : '');
+    chk('比例尺文本', $('#geoScaleTxt') && $('#geoScaleTxt').textContent.indexOf('km') >= 0, $('#geoScaleTxt') ? $('#geoScaleTxt').textContent : '');
+
+    var expNav = document.querySelector('.nav-item[data-view="exp"]');
+    if (expNav) expNav.click();
+    await _selftestWait(200);
+    var sub0 = $('#expChartSub') ? $('#expChartSub').textContent : '';
+    var chip = document.querySelector('[data-exp-metric="alerts"]');
+    if (chip) chip.click();
+    await _selftestWait(120);
+    chk('实验指标切换', !!chip && chip.classList.contains('on') && $('#expChartSub') && $('#expChartSub').textContent !== sub0, $('#expChartSub') ? $('#expChartSub').textContent : '');
+    document.body.dispatchEvent(new KeyboardEvent('keydown', { key: '3', bubbles: true }));
+    await _selftestWait(150);
+    chk('数字快捷键切视图', !!document.querySelector('#view-alerts.active'));
+    if ($('#btnAuto')) $('#btnAuto').click();
+    chk('自动刷新开关', $('#btnAuto') && $('#btnAuto').textContent === '已暂停', $('#btnAuto') ? $('#btnAuto').textContent : '');
+    if ($('#btnAuto')) $('#btnAuto').click();
+
+    var pre = document.createElement('pre');
+    pre.id = 'selftest-out'; pre.style.display = 'none'; pre.textContent = out.join('\n');
+    document.body.appendChild(pre);
+    var fails = out.filter(function (x) { return x.indexOf('FAIL') === 0; }).length;
+    document.documentElement.setAttribute('data-selftest', fails ? 'FAIL' : 'PASS');
   }
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', function () { renderDataset(); bind(); });
