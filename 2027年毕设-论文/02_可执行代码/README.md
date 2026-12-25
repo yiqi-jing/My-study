@@ -40,7 +40,7 @@
 |---|---|---|
 | `deploy/cluster/preflight.sh` | node1、node2、node3 各一份 | 每台各跑一次 `bash preflight.sh --peers ...` |
 | `deploy/cluster/submit.sh` | VM1 | Spark 提交助手（会调用 `spark-submit`） |
-| `spark_jobs/`（`common.py` + 3 个作业） | VM1，与 `deploy/cluster/` 保持相对位置 | `submit.sh` 用 `../../spark_jobs` 找作业 |
+| `spark_jobs/`（全部 .py 模块与作业，含新 21/22/30） | VM1，与 `deploy/cluster/` 保持相对位置 | `submit.sh` 用 `../../spark_jobs` 找作业 |
 | `deploy/mysql/init/01-schema.sql` | VM1 | 导入 MySQL 建表（9 张表） |
 
 > **相对位置不能变**：上传到 VM1 后要保留 `02_可执行代码/deploy/cluster/submit.sh` 和 `02_可执行代码/spark_jobs/` 的兄弟关系（`submit.sh` 默认的 `JOBS_DIR` 是 `../../spark_jobs`）。
@@ -57,7 +57,7 @@
 | 目录 | 是什么 | 入口 / 关键文件 |
 |---|---|---|
 | `deploy/` | 部署配置、目标靶站、采集器与测试脚本 | `cluster/preflight.sh`、`cluster/submit.sh`、`scripts/`、`site/app.py`、`docker-compose.yml` |
-| `spark_jobs/` | Spark Structured Streaming 作业 | `common.py`、`00_smoke.py`、`10_to_lake.py`、`20_detect_rules.py` |
+| `spark_jobs/` | Spark Structured Streaming 作业 + 特征/模型/链核心 | `common.py`、`feature_engineering.py`、`model_core.py`、`chain_core.py`、`00/10/20/21/22/30/40` 等 `*.py` |
 | `web/` | 离线交互演示页（HTML + JS，浏览器中运行） | `index.html`、`architecture.html`、`assets/`、`tools/` |
 
 `deploy/` 的子目录：
@@ -96,6 +96,25 @@ pwsh -File .\scripts\05-smoke.ps1
 网页直接双击打开：`02_可执行代码/web/index.html`、`02_可执行代码/web/architecture.html`；地址后加 `?selftest=1` 可跑内置自检。
 
 重新生成 CIC 数据基准快照：`python 02_可执行代码/web/tools/build_cicids_dataset.py`（读取 `03_数据/CICIDS2017`，写 `02_可执行代码/web/assets/cicids-data.js`）。
+
+## 模型 / 融合 / 攻击链入口（2026-12-25 补全）
+
+| 文件 | 作用 |
+|---|---|
+| `spark_jobs/feature_engineering.py` | 1 分钟窗口特征（8 维 `FEATURE_COLUMNS` + `n_sens`/`n_inj` 辅助计数），纯 Python 与 Spark 共口径 |
+| `spark_jobs/model_core.py` | OCSVM（rbf, nu=.1）/ IsolationForest（200 树, contamination=.05）拟合、0–1 校准、joblib 存取 |
+| `spark_jobs/chain_core.py` | 会话状态机：RECON→BRUTE→AUTH→EXPLOIT→PIVOT，gap_count>2 断链 |
+| `spark_jobs/21_train_models.py` | Spark 批量训练：events parquet + truth JSONL → `model_bundle.joblib` + `model_meta.json` |
+| `spark_jobs/22_detect_models.py` | 流式打分 + 加权融合：`engine=model` / `engine=fused`，写 alert-events / parquet / console |
+| `spark_jobs/30_chain.py` | 告警 → 攻击链：本地 alerts JSON、Spark parquet、Kafka foreachBatch 三种入口 |
+| `spark_jobs/40_offline_experiment.py` | 无 Spark 的 E0–E4 对照 + ARR + 链重建离线试跑 |
+| `tests/test_core.py` | 核心单测（11 项：解析 / 窗口 / 规则阈值 / 模型序列化 / 状态机） |
+
+口径：E0=规则、E1=OCSVM、E2=IForest、E3=规则∪模型、E4=`w1*c_rule + w2*s_model >= tau`。
+`s_model = (ocsvm_score + iforest_score) / 2`，`c_rule = 0.8`；权重/阈值只在验证集选，测试集只报一次。
+`20_detect_rules.py` 新增 `R_BRUTE_SUCCESS`（AUTH）与 `R_IDOR`（EXPLOIT）两条链阶段规则。
+
+本轮合成试跑（**不是论文结果**）见 [合成试跑记录](experiments/smoke_20261225/README.md)。
 
 ## 路径说明
 

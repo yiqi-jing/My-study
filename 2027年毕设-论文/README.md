@@ -35,7 +35,7 @@ F:\My-study\2027年毕设-论文\
 
 以下路径均以本目录 `F:\My-study\2027年毕设-论文` 为当前目录。
 
-## 当前状态（2026-12-10）
+## 当前状态（2026-12-25 代码状态）
 
 | 项 | 状态 |
 |---|---|
@@ -43,7 +43,7 @@ F:\My-study\2027年毕设-论文\
 | Hadoop 3.4.1 / Spark 3.1.3 / Kafka | ✅ 已安装于 `/export/server/` |
 | MySQL | ⬜ 待配置并建库 |
 | Web 靶站 + 采集器 | ⬜ 待启动 |
-| 业务功能 | ⬜ 0 实现 |
+| 业务功能 | ✅ 核心代码已补全，合成数据本地冒烟通过（未上 VM 实测） |
 
 **环境特有的两个坑**（不处理必然跑不起来）：
 1. Spark 是 `bin-without-hadoop`，必须设 `SPARK_DIST_CLASSPATH`
@@ -65,6 +65,9 @@ bash 02_可执行代码/deploy/cluster/preflight.sh --peers vm2,vm3
 bash 02_可执行代码/deploy/cluster/submit.sh smoke     # 冒烟：Spark 能读 Kafka
 bash 02_可执行代码/deploy/cluster/submit.sh lake      # 入湖：Kafka → HDFS
 bash 02_可执行代码/deploy/cluster/submit.sh detect    # 规则检测 → 告警
+
+# 模型+加权融合检测（先在 VM1 用 21_train_models.py 训练出 bundle，见该文件头）
+MODEL_BUNDLE=~/models/model_bundle.joblib bash 02_可执行代码/deploy/cluster/submit.sh detect-models
 
 # 3. 告警入库（在能连到 VM1:3306 的机器上）
 python 02_可执行代码/deploy/scripts/alerts_to_mysql.py --mysql 192.168.1.11
@@ -109,10 +112,10 @@ pwsh -File .\scripts\05-smoke.ps1
 - [x] 靶站（登录、越权 IDOR、后台鉴权、可扫描路径）
 - [x] 日志采集（Filebeat 与轻量 tailer 两种）
 - [x] 解析与归一（compat Apache/nginx，URL 模板化，时区无关时间解析）
-- [x] 入湖作业、规则基线检测（6 条规则 + 窗口基线）
+- [x] 入湖作业、规则基线检测（6 条 E0 规则 + R_BRUTE_SUCCESS / R_IDOR 两条链阶段规则 + 窗口基线）
 - [x] 告警入库消费者、真值生成器、日志回放器
-- [ ] OCSVM / IsolationForest 训练与流式打分
-- [ ] 双引擎加权融合与收敛实验
-- [ ] 会话状态机与攻击链重建
+- [x] OCSVM / IsolationForest 训练与流式打分（`21_train_models.py` / `22_detect_models.py`）
+- [x] 双引擎加权融合与收敛实验（`40_offline_experiment.py`；合成冒烟结果见 `02_可执行代码/experiments/smoke_20261225/README.md`）
+- [x] 会话状态机与攻击链重建（`chain_core.py` / `30_chain.py`，含 R_BRUTE_SUCCESS / R_IDOR 阶段规则）
 - [x] 分级抑制策略与前端四视图（当前为交互原型，见 `02_可执行代码/web/`）
-- [ ] 原型接后端真实接口（前端读 MySQL，替换 sim.js）
+- [ ] 原型接后端真实接口（前端读 MySQL，替换 sim.js）—— 2026-12-25 按用户要求保持 sim.js 模拟样式，本轮不做

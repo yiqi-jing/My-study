@@ -1,0 +1,217 @@
+{
+  "note": "合成试跑（sim.js buildDay 4 天，seeds 123–126），不是论文实验结果",
+  "created_at": "2026-12-25T16:36:55+08:00",
+  "dataset": {
+    "events": 7636,
+    "access": 7460,
+    "login": 176,
+    "windows": 3476,
+    "positive_windows": 16,
+    "split_counts": {
+      "train": 1738,
+      "val": 869,
+      "test": 869
+    },
+    "train_normal": 1730,
+    "positives_by_split": {
+      "train": 8,
+      "val": 4,
+      "test": 4
+    }
+  },
+  "split": {
+    "boundary_val": 1798217400.0,
+    "boundary_test": 1798301415.0,
+    "boundary_val_iso": "2026-12-26T00:50:00+08:00",
+    "boundary_test_iso": "2026-12-27T00:10:15+08:00"
+  },
+  "model": {
+    "version": "smoke-20261225",
+    "feature_columns": [
+      "req_cnt",
+      "n404",
+      "uniq_path",
+      "path_entropy",
+      "ua_len",
+      "avg_rt",
+      "post_ratio",
+      "sens_ratio"
+    ],
+    "hyperparams": {
+      "ocsvm": {
+        "kernel": "rbf",
+        "nu": 0.1,
+        "gamma": "scale"
+      },
+      "iforest": {
+        "n_estimators": 200,
+        "contamination": 0.05
+      },
+      "seed": 123,
+      "preprocess": "log1p -> StandardScaler (OCSVM only)",
+      "model_score": "mean(calibrated_ocsvm, calibrated_iforest)"
+    },
+    "calibration": {
+      "ocsvm": {
+        "lo": -5.2705237566738745,
+        "hi": 10.545695943564466
+      },
+      "iforest": {
+        "lo": 0.38590337975013556,
+        "hi": 0.6863457353692051
+      }
+    },
+    "n_train": 1730
+  },
+  "thresholds": {
+    "ocsvm": 0.65,
+    "iforest": 0.95,
+    "union_model": 0.95,
+    "fused_tau": 0.75
+  },
+  "fusion": {
+    "w1": 0.45,
+    "w2": 0.55,
+    "tau": 0.75,
+    "selection": "validation: recall>=best_single_validation_recall-0.02; max F1",
+    "feasible_grid_points": 277,
+    "c_rule": 0.8,
+    "s_model": "mean(calibrated_ocsvm_score, calibrated_iforest_score)"
+  },
+  "results": {
+    "validation": {
+      "E0_rule": {
+        "alerts": 73,
+        "tp": 4,
+        "fp": 69,
+        "fn": 0,
+        "tn": 796,
+        "precision": 0.0548,
+        "recall": 1.0,
+        "f1": 0.1039,
+        "auc": 0.9601
+      },
+      "E1_ocsvm": {
+        "alerts": 19,
+        "tp": 3,
+        "fp": 16,
+        "fn": 1,
+        "tn": 849,
+        "precision": 0.1579,
+        "recall": 0.75,
+        "f1": 0.2609,
+        "auc": 0.9822
+      },
+      "E2_iforest": {
+        "alerts": 22,
+        "tp": 4,
+        "fp": 18,
+        "fn": 0,
+        "tn": 847,
+        "precision": 0.1818,
+        "recall": 1.0,
+        "f1": 0.3077,
+        "auc": 0.9928
+      },
+      "E3_union": {
+        "alerts": 80,
+        "tp": 4,
+        "fp": 76,
+        "fn": 0,
+        "tn": 789,
+        "precision": 0.05,
+        "recall": 1.0,
+        "f1": 0.0952
+      },
+      "E4_weighted": {
+        "alerts": 8,
+        "tp": 4,
+        "fp": 4,
+        "fn": 0,
+        "tn": 861,
+        "precision": 0.5,
+        "recall": 1.0,
+        "f1": 0.6667
+      }
+    },
+    "test": {
+      "E0_rule": {
+        "alerts": 76,
+        "tp": 4,
+        "fp": 72,
+        "fn": 0,
+        "tn": 793,
+        "precision": 0.0526,
+        "recall": 1.0,
+        "f1": 0.1,
+        "auc": 0.9584
+      },
+      "E1_ocsvm": {
+        "alerts": 19,
+        "tp": 3,
+        "fp": 16,
+        "fn": 1,
+        "tn": 849,
+        "precision": 0.1579,
+        "recall": 0.75,
+        "f1": 0.2609,
+        "auc": 0.9857
+      },
+      "E2_iforest": {
+        "alerts": 25,
+        "tp": 4,
+        "fp": 21,
+        "fn": 0,
+        "tn": 844,
+        "precision": 0.16,
+        "recall": 1.0,
+        "f1": 0.2759,
+        "auc": 0.9931
+      },
+      "E3_union": {
+        "alerts": 85,
+        "tp": 4,
+        "fp": 81,
+        "fn": 0,
+        "tn": 784,
+        "precision": 0.0471,
+        "recall": 1.0,
+        "f1": 0.0899
+      },
+      "E4_weighted": {
+        "alerts": 9,
+        "tp": 4,
+        "fp": 5,
+        "fn": 0,
+        "tn": 860,
+        "precision": 0.4444,
+        "recall": 1.0,
+        "f1": 0.6154,
+        "auc": 0.9983
+      }
+    }
+  },
+  "best_single_by_validation_f1": "E2_iforest",
+  "arr": {
+    "n_best": 25,
+    "n_fused": 9,
+    "arr": 0.64,
+    "recall_gap_pp": 0.0,
+    "recall_within_2pp": true,
+    "arr_ge_40pct": true
+  },
+  "chains": {
+    "alerts_input": 26,
+    "chains_total": 11,
+    "chains_stage_ge3": 3,
+    "chains_broken": 1,
+    "stage_counts": {
+      "RECON": 8,
+      "BRUTE": 4,
+      "AUTH": 3,
+      "EXPLOIT": 4,
+      "PIVOT": 0
+    },
+    "truth_chains_in_test": 6
+  }
+}

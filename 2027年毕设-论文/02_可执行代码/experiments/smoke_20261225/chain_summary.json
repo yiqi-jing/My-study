@@ -1,0 +1,14 @@
+{
+  "alerts_input": 26,
+  "chains_total": 11,
+  "chains_stage_ge3": 3,
+  "chains_broken": 1,
+  "stage_counts": {
+    "RECON": 8,
+    "BRUTE": 4,
+    "AUTH": 3,
+    "EXPLOIT": 4,
+    "PIVOT": 0
+  },
+  "truth_chains_in_test": 6
+}

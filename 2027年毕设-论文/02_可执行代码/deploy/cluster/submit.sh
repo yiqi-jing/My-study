@@ -14,6 +14,7 @@
 #    bash submit.sh smoke     # 冒烟：只读 Kafka 打印信封
 #    bash submit.sh lake      # 入湖：Kafka → HDFS
 #    bash submit.sh detect    # 规则检测 → 告警
+#    MODEL_BUNDLE=/path/model_bundle.joblib bash submit.sh detect-models   # 模型/融合检测
 # =============================================================================
 
 set -uo pipefail
@@ -51,11 +52,13 @@ fi
 
 
 
+PY_FILES="$JOBS_DIR/common.py,$JOBS_DIR/feature_engineering.py,$JOBS_DIR/model_core.py,$JOBS_DIR/chain_core.py"
+
 COMMON_CONF=(
   --master yarn
   --deploy-mode client
   --packages "$KAFKA_PKG"
-  --py-files "$JOBS_DIR/common.py"
+  --py-files "$PY_FILES"
   --conf "spark.sql.shuffle.partitions=$SHUFFLE_PARTITIONS"
   --conf "spark.executor.memory=$EXECUTOR_MEM"
   --conf "spark.executor.cores=$EXECUTOR_CORES"
@@ -109,6 +112,18 @@ case "${1:-}" in
       --trigger "10 seconds"
     ;;
 
+  detect-models)
+    shift
+    run "detect_models" "$JOBS_DIR/22_detect_models.py" \
+      --bootstrap "$KAFKA_BOOTSTRAP" \
+      --model-bundle "${MODEL_BUNDLE:-$HOME/models/model_bundle.joblib}" \
+      --w1 "${W1:-0.30}" --tau-fused "${TAU_FUSED:-0.75}" --tau-model "${TAU_MODEL:-0.95}" \
+      --lake "$HDFS_BASE/lake/alerts_fused" \
+      --checkpoint "$HDFS_BASE/checkpoint/detect_models" \
+      --sink "${DETECT_SINK:-parquet,console}" \
+      --trigger "10 seconds"
+    ;;
+
   *)
     cat <<EOF
 用法：bash submit.sh <命令>
@@ -116,6 +131,7 @@ case "${1:-}" in
   smoke    冒烟测试（只需 Kafka 有数据）
   lake     入湖：web-access / web-login → HDFS Parquet
   detect   规则检测 → HDFS 告警 + 控制台
+  detect-models  模型/融合检测（需 MODEL_BUNDLE 模型文件，默认 $HOME/models/model_bundle.joblib）
 
 当前配置：
   SPARK_HOME = $SPARK_HOME

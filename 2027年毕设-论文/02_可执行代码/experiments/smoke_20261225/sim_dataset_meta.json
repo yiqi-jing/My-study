@@ -1,0 +1,6 @@
+{
+  "source": "02_可执行代码/web/assets/sim.js buildDay: 4 days (2026-12-24..27, UTC+4h anchors), seeds 123..126",
+  "generated_at": "2026-12-25T08:23:31.502Z",
+  "events": 7636,
+  "note": "合成试跑数据，只用于冒烟/回归，不是论文实验结果"
+}

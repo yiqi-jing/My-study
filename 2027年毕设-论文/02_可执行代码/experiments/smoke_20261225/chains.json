@@ -1,0 +1,495 @@
+[
+  {
+    "chain_uid": "b5153abd-fd52-56cb-a5e7-f51008054f2b",
+    "src_ip": "10.0.66.34",
+    "session_key": "ip:10.0.66.34",
+    "start_ts": 1798301760.0,
+    "end_ts": 1798301760.0,
+    "duration_sec": 0,
+    "stage_count": 1,
+    "max_stage": "RECON",
+    "confidence": 0.95,
+    "is_broken": 0,
+    "is_false": 0,
+    "label": null,
+    "gap_count": 0,
+    "missing": [],
+    "out_of_order": 0,
+    "stages": [
+      {
+        "stage": "RECON",
+        "stage_order": 1,
+        "ts": 1798301760.0,
+        "alert_uids": [
+          "4c12ff98-f3ae-539c-8365-0b26c6b1feb9"
+        ],
+        "summary": "侦察扫描：短时多路径 / 敏感路径探测（1 条告警；规则=R_RECON_SENS）",
+        "evidence": [
+          ""
+        ],
+        "late": false
+      }
+    ],
+    "start_iso": "2026-12-27T00:16:00+08:00",
+    "end_iso": "2026-12-27T00:16:00+08:00"
+  },
+  {
+    "chain_uid": "01b6c5f1-ea9d-5c16-8fef-0ab1d89c194c",
+    "src_ip": "10.0.66.88",
+    "session_key": "ip:10.0.66.88",
+    "start_ts": 1798302300.0,
+    "end_ts": 1798302300.0,
+    "duration_sec": 0,
+    "stage_count": 1,
+    "max_stage": "RECON",
+    "confidence": 0.95,
+    "is_broken": 0,
+    "is_false": 0,
+    "label": null,
+    "gap_count": 0,
+    "missing": [],
+    "out_of_order": 0,
+    "stages": [
+      {
+        "stage": "RECON",
+        "stage_order": 1,
+        "ts": 1798302300.0,
+        "alert_uids": [
+          "461502d1-d4a0-5463-a417-fe9ca4ecb5b0"
+        ],
+        "summary": "侦察扫描：短时多路径 / 敏感路径探测（1 条告警；规则=R_RECON_SENS）",
+        "evidence": [
+          ""
+        ],
+        "late": false
+      }
+    ],
+    "start_iso": "2026-12-27T00:25:00+08:00",
+    "end_iso": "2026-12-27T00:25:00+08:00"
+  },
+  {
+    "chain_uid": "956ae598-7e3c-5884-8513-fde461c33371",
+    "src_ip": "10.0.66.200",
+    "session_key": "ip:10.0.66.200",
+    "start_ts": 1798304400.0,
+    "end_ts": 1798304482.889,
+    "duration_sec": 82,
+    "stage_count": 4,
+    "max_stage": "EXPLOIT",
+    "confidence": 0.95,
+    "is_broken": 0,
+    "is_false": 0,
+    "label": null,
+    "gap_count": 0,
+    "missing": [],
+    "out_of_order": 0,
+    "stages": [
+      {
+        "stage": "RECON",
+        "stage_order": 1,
+        "ts": 1798304400.0,
+        "alert_uids": [
+          "0047487f-116c-5655-b7ca-b24588796e8e"
+        ],
+        "summary": "侦察扫描：短时多路径 / 敏感路径探测（1 条告警；规则=R_SCAN_404）",
+        "evidence": [
+          "RECON"
+        ],
+        "late": false
+      },
+      {
+        "stage": "BRUTE",
+        "stage_order": 2,
+        "ts": 1798304447.681,
+        "alert_uids": [
+          "3b0ee9d2-703f-5b01-82a2-aa550e4a4534"
+        ],
+        "summary": "口令爆破：登录失败集中出现（1 条告警；规则=R_BRUTE）",
+        "evidence": [
+          null
+        ],
+        "late": false
+      },
+      {
+        "stage": "AUTH",
+        "stage_order": 3,
+        "ts": 1798304475.428,
+        "alert_uids": [
+          "13d520f6-8591-5118-95cd-ea84531917e1"
+        ],
+        "summary": "账户失陷：爆破后登录成功（1 条告警；规则=R_BRUTE_SUCCESS）",
+        "evidence": [
+          null
+        ],
+        "late": false
+      },
+      {
+        "stage": "EXPLOIT",
+        "stage_order": 4,
+        "ts": 1798304478.023,
+        "alert_uids": [
+          "a78e5966-8964-530c-ab62-d175d1b7c1ea",
+          "8f135c78-ab1b-5daa-aa2b-5dea171f20b6",
+          "894f81ee-d6db-5c85-b8c9-e7039071e7cb"
+        ],
+        "summary": "漏洞利用：注入载荷 / 越权访问（3 条告警；规则=R_IDOR）",
+        "evidence": [
+          null
+        ],
+        "late": false
+      }
+    ],
+    "start_iso": "2026-12-27T01:00:00+08:00",
+    "end_iso": "2026-12-27T01:01:22+08:00"
+  },
+  {
+    "chain_uid": "932b57cd-92fa-5aaf-a3a6-de709baf1db5",
+    "src_ip": "10.0.66.201",
+    "session_key": "ip:10.0.66.201",
+    "start_ts": 1798310520.0,
+    "end_ts": 1798310520.0,
+    "duration_sec": 0,
+    "stage_count": 1,
+    "max_stage": "RECON",
+    "confidence": 0.95,
+    "is_broken": 0,
+    "is_false": 0,
+    "label": null,
+    "gap_count": 0,
+    "missing": [],
+    "out_of_order": 0,
+    "stages": [
+      {
+        "stage": "RECON",
+        "stage_order": 1,
+        "ts": 1798310520.0,
+        "alert_uids": [
+          "9eb5b208-2ffd-5068-a03d-e058d0060c84"
+        ],
+        "summary": "侦察扫描：短时多路径 / 敏感路径探测（1 条告警；规则=R_SCAN_404）",
+        "evidence": [
+          "RECON"
+        ],
+        "late": false
+      }
+    ],
+    "start_iso": "2026-12-27T02:42:00+08:00",
+    "end_iso": "2026-12-27T02:42:00+08:00"
+  },
+  {
+    "chain_uid": "7cf11767-f98b-5ff9-bc84-05468e9b733e",
+    "src_ip": "10.0.66.202",
+    "session_key": "ip:10.0.66.202",
+    "start_ts": 1798322040.0,
+    "end_ts": 1798322040.0,
+    "duration_sec": 0,
+    "stage_count": 1,
+    "max_stage": "EXPLOIT",
+    "confidence": 0.71,
+    "is_broken": 1,
+    "is_false": 0,
+    "label": null,
+    "gap_count": 3,
+    "missing": [
+      "RECON",
+      "BRUTE",
+      "AUTH"
+    ],
+    "out_of_order": 0,
+    "stages": [
+      {
+        "stage": "EXPLOIT",
+        "stage_order": 4,
+        "ts": 1798322040.0,
+        "alert_uids": [
+          "e582b7a1-92cc-5909-96bd-4c6564ce735a"
+        ],
+        "summary": "漏洞利用：注入载荷 / 越权访问（1 条告警；规则=R_INJECT）",
+        "evidence": [
+          "EXPLOIT"
+        ],
+        "late": false
+      }
+    ],
+    "start_iso": "2026-12-27T05:54:00+08:00",
+    "end_iso": "2026-12-27T05:54:00+08:00"
+  },
+  {
+    "chain_uid": "0a97abea-bf4a-55fb-90d9-0cd23b64365c",
+    "src_ip": "10.0.66.21",
+    "session_key": "ip:10.0.66.21",
+    "start_ts": 1798326540.0,
+    "end_ts": 1798326540.0,
+    "duration_sec": 0,
+    "stage_count": 1,
+    "max_stage": "RECON",
+    "confidence": 0.95,
+    "is_broken": 0,
+    "is_false": 0,
+    "label": null,
+    "gap_count": 0,
+    "missing": [],
+    "out_of_order": 0,
+    "stages": [
+      {
+        "stage": "RECON",
+        "stage_order": 1,
+        "ts": 1798326540.0,
+        "alert_uids": [
+          "79409d2f-54a8-5ace-943b-0fa512798133"
+        ],
+        "summary": "侦察扫描：短时多路径 / 敏感路径探测（1 条告警；规则=R_SCAN_PATHS）",
+        "evidence": [
+          ""
+        ],
+        "late": false
+      }
+    ],
+    "start_iso": "2026-12-27T07:09:00+08:00",
+    "end_iso": "2026-12-27T07:09:00+08:00"
+  },
+  {
+    "chain_uid": "fa71f270-1d09-5959-a250-8e7668565234",
+    "src_ip": "10.0.66.203",
+    "session_key": "ip:10.0.66.203",
+    "start_ts": 1798328908.677,
+    "end_ts": 1798328908.677,
+    "duration_sec": 0,
+    "stage_count": 1,
+    "max_stage": "BRUTE",
+    "confidence": 0.87,
+    "is_broken": 0,
+    "is_false": 0,
+    "label": null,
+    "gap_count": 1,
+    "missing": [
+      "RECON"
+    ],
+    "out_of_order": 0,
+    "stages": [
+      {
+        "stage": "BRUTE",
+        "stage_order": 2,
+        "ts": 1798328908.677,
+        "alert_uids": [
+          "b754e18b-6633-50bf-bea4-ecae32e01ac2"
+        ],
+        "summary": "口令爆破：登录失败集中出现（1 条告警；规则=R_BRUTE）",
+        "evidence": [
+          null
+        ],
+        "late": false
+      }
+    ],
+    "start_iso": "2026-12-27T07:48:28+08:00",
+    "end_iso": "2026-12-27T07:48:28+08:00"
+  },
+  {
+    "chain_uid": "6ab8f58e-5b83-5a4a-91a0-521894260cc3",
+    "src_ip": "10.0.66.21",
+    "session_key": "ip:10.0.66.21",
+    "start_ts": 1798333680.0,
+    "end_ts": 1798333680.0,
+    "duration_sec": 0,
+    "stage_count": 1,
+    "max_stage": "RECON",
+    "confidence": 0.95,
+    "is_broken": 0,
+    "is_false": 0,
+    "label": null,
+    "gap_count": 0,
+    "missing": [],
+    "out_of_order": 0,
+    "stages": [
+      {
+        "stage": "RECON",
+        "stage_order": 1,
+        "ts": 1798333680.0,
+        "alert_uids": [
+          "7292ce51-4743-50c4-9752-8aaec39f3791"
+        ],
+        "summary": "侦察扫描：短时多路径 / 敏感路径探测（1 条告警；规则=R_SCAN_ENTROPY）",
+        "evidence": [
+          ""
+        ],
+        "late": false
+      }
+    ],
+    "start_iso": "2026-12-27T09:08:00+08:00",
+    "end_iso": "2026-12-27T09:08:00+08:00"
+  },
+  {
+    "chain_uid": "cca63359-6591-5016-ab7d-79b968988f37",
+    "src_ip": "10.0.66.204",
+    "session_key": "ip:10.0.66.204",
+    "start_ts": 1798335383.607,
+    "end_ts": 1798335404.437,
+    "duration_sec": 20,
+    "stage_count": 3,
+    "max_stage": "EXPLOIT",
+    "confidence": 0.87,
+    "is_broken": 0,
+    "is_false": 0,
+    "label": null,
+    "gap_count": 1,
+    "missing": [
+      "RECON"
+    ],
+    "out_of_order": 0,
+    "stages": [
+      {
+        "stage": "BRUTE",
+        "stage_order": 2,
+        "ts": 1798335383.607,
+        "alert_uids": [
+          "74a52b8e-52b2-5422-a52d-bc33bad89c18"
+        ],
+        "summary": "口令爆破：登录失败集中出现（1 条告警；规则=R_BRUTE）",
+        "evidence": [
+          null
+        ],
+        "late": false
+      },
+      {
+        "stage": "AUTH",
+        "stage_order": 3,
+        "ts": 1798335394.771,
+        "alert_uids": [
+          "81de0ca5-3f52-51aa-aa58-e479fe60afc1"
+        ],
+        "summary": "账户失陷：爆破后登录成功（1 条告警；规则=R_BRUTE_SUCCESS）",
+        "evidence": [
+          null
+        ],
+        "late": false
+      },
+      {
+        "stage": "EXPLOIT",
+        "stage_order": 4,
+        "ts": 1798335398.434,
+        "alert_uids": [
+          "a3232924-c7e3-5b56-ae4e-5729de6dda84",
+          "b87e24fe-5047-5000-a19e-a6e6f4dfb076",
+          "fc97553a-319b-5987-91f9-c1ed5e9bdffa",
+          "ef65d3c2-cb14-5090-9920-df830513485a"
+        ],
+        "summary": "漏洞利用：注入载荷 / 越权访问（4 条告警；规则=R_IDOR）",
+        "evidence": [
+          null
+        ],
+        "late": false
+      }
+    ],
+    "start_iso": "2026-12-27T09:36:23+08:00",
+    "end_iso": "2026-12-27T09:36:44+08:00"
+  },
+  {
+    "chain_uid": "82a9de3e-081a-5fa4-aff9-ae65ea6881c0",
+    "src_ip": "10.0.66.34",
+    "session_key": "ip:10.0.66.34",
+    "start_ts": 1798337880.0,
+    "end_ts": 1798337880.0,
+    "duration_sec": 0,
+    "stage_count": 1,
+    "max_stage": "RECON",
+    "confidence": 0.95,
+    "is_broken": 0,
+    "is_false": 0,
+    "label": null,
+    "gap_count": 0,
+    "missing": [],
+    "out_of_order": 0,
+    "stages": [
+      {
+        "stage": "RECON",
+        "stage_order": 1,
+        "ts": 1798337880.0,
+        "alert_uids": [
+          "0a38149c-d0e0-59be-be58-e80f43e2cc86"
+        ],
+        "summary": "侦察扫描：短时多路径 / 敏感路径探测（1 条告警；规则=R_RECON_SENS）",
+        "evidence": [
+          ""
+        ],
+        "late": false
+      }
+    ],
+    "start_iso": "2026-12-27T10:18:00+08:00",
+    "end_iso": "2026-12-27T10:18:00+08:00"
+  },
+  {
+    "chain_uid": "7e483185-a145-5faa-ac6c-845e228282b0",
+    "src_ip": "10.0.66.205",
+    "session_key": "ip:10.0.66.205",
+    "start_ts": 1798341480.0,
+    "end_ts": 1798341565.914,
+    "duration_sec": 85,
+    "stage_count": 4,
+    "max_stage": "EXPLOIT",
+    "confidence": 0.95,
+    "is_broken": 0,
+    "is_false": 0,
+    "label": null,
+    "gap_count": 0,
+    "missing": [],
+    "out_of_order": 0,
+    "stages": [
+      {
+        "stage": "RECON",
+        "stage_order": 1,
+        "ts": 1798341480.0,
+        "alert_uids": [
+          "a8d6ef57-6986-506b-946c-50221d809bca"
+        ],
+        "summary": "侦察扫描：短时多路径 / 敏感路径探测（1 条告警；规则=R_SCAN_404）",
+        "evidence": [
+          "RECON"
+        ],
+        "late": false
+      },
+      {
+        "stage": "BRUTE",
+        "stage_order": 2,
+        "ts": 1798341535.873,
+        "alert_uids": [
+          "8e86c68d-c8ec-5c51-9243-1c9a393303fb"
+        ],
+        "summary": "口令爆破：登录失败集中出现（1 条告警；规则=R_BRUTE）",
+        "evidence": [
+          null
+        ],
+        "late": false
+      },
+      {
+        "stage": "AUTH",
+        "stage_order": 3,
+        "ts": 1798341558.615,
+        "alert_uids": [
+          "8d39e378-f327-554f-a15f-09d1165b758c"
+        ],
+        "summary": "账户失陷：爆破后登录成功（1 条告警；规则=R_BRUTE_SUCCESS）",
+        "evidence": [
+          null
+        ],
+        "late": false
+      },
+      {
+        "stage": "EXPLOIT",
+        "stage_order": 4,
+        "ts": 1798341562.081,
+        "alert_uids": [
+          "a1b00a52-14f7-50e2-9ef3-d8dfa36542dc",
+          "dea8d8ed-7f58-5947-b8bf-f526e376a7b0",
+          "c559f993-2292-5118-b954-d1d1da8ef1a5"
+        ],
+        "summary": "漏洞利用：注入载荷 / 越权访问（3 条告警；规则=R_IDOR）",
+        "evidence": [
+          null
+        ],
+        "late": false
+      }
+    ],
+    "start_iso": "2026-12-27T11:18:00+08:00",
+    "end_iso": "2026-12-27T11:19:25+08:00"
+  }
+]

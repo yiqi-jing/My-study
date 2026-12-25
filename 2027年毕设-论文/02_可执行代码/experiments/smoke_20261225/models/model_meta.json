@@ -1,0 +1,58 @@
+{
+  "version": "smoke-20261225",
+  "feature_columns": [
+    "req_cnt",
+    "n404",
+    "uniq_path",
+    "path_entropy",
+    "ua_len",
+    "avg_rt",
+    "post_ratio",
+    "sens_ratio"
+  ],
+  "hyperparams": {
+    "ocsvm": {
+      "kernel": "rbf",
+      "nu": 0.1,
+      "gamma": "scale"
+    },
+    "iforest": {
+      "n_estimators": 200,
+      "contamination": 0.05
+    },
+    "seed": 123,
+    "preprocess": "log1p -> StandardScaler (OCSVM only)",
+    "model_score": "mean(calibrated_ocsvm, calibrated_iforest)"
+  },
+  "calibration": {
+    "ocsvm": {
+      "lo": -5.2545798837686135,
+      "hi": 10.532962428878918
+    },
+    "iforest": {
+      "lo": 0.38369449706703185,
+      "hi": 0.6871222504347394
+    }
+  },
+  "n_train": 1726,
+  "trained_at": "2026-12-25T16:36:00+08:00",
+  "events": "F:\\My-study\\2027年毕设-论文\\02_可执行代码\\experiments\\smoke_20261225\\spark_events.parquet",
+  "groundtruth": "F:\\My-study\\2027年毕设-论文\\02_可执行代码\\experiments\\smoke_20261225\\spark_truth.jsonl",
+  "window_sec": 60,
+  "split": [
+    0.5,
+    0.25,
+    0.25
+  ],
+  "counts": {
+    "train_normal": 1726,
+    "fit_used": 1726,
+    "val_windows": 869
+  },
+  "validation_auc": {
+    "ocsvm_score": 0.9822,
+    "iforest_score": 0.9948,
+    "model_score": 0.9864
+  },
+  "artifact": "F:\\My-study\\2027年毕设-论文\\02_可执行代码\\experiments\\smoke_20261225\\models\\model_bundle.joblib"
+}

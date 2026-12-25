@@ -17,6 +17,8 @@
   R_RECON_SENS   1 分钟内命中敏感路径 >= 3 次（.git/.env/phpmyadmin...）
   R_INJECT       1 分钟内命中注入/穿越载荷 >= 2 次
   R_BRUTE        5 分钟内同源 IP 登录失败 >= 5 次
+  R_BRUTE_SUCCESS 同 5 分钟窗口失败>=5 且出现 login_success（给链的 AUTH 阶段）
+  R_IDOR         login 事件 event_type=idor_attempt（给链的 EXPLOIT 阶段）
 
 用法（deploy 目录下）：
   spark-submit --master local[4] \
@@ -36,18 +38,12 @@ import uuid
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
 import common  # noqa: E402
+import feature_engineering as fe  # noqa: E402
 from pyspark.sql import functions as F  # noqa: E402
 from pyspark.sql.types import DoubleType, StringType, TimestampType  # noqa: E402
 
-# 阈值集中在这里，方便做敏感性实验（论文 5.5）
-TH = {
-    "n404": 20,
-    "uniq_path": 15,
-    "entropy": 3.5,
-    "sensitive": 3,
-    "inject": 2,
-    "brute_fail": 5,
-}
+# 阈值集中在 feature_engineering.RULE_THRESHOLDS（单一来源，方便敏感性实验）
+TH = fe.RULE_THRESHOLDS
 
 
 def _uid():
@@ -123,7 +119,7 @@ def main():
                 F.approx_count_distinct("path_template").alias("uniq_path"),
                 F.sum(F.when(F.col("is_sens"), 1).otherwise(0)).alias("n_sens"),
                 F.sum(F.when(F.col("is_inj"), 1).otherwise(0)).alias("n_inj"),
-                F.slice(F.collect_set("path_template"), 1, 200).alias("templates"))
+                F.collect_list("path_template").alias("templates"))
            .withColumn("path_entropy", common.entropy_udf(F.col("templates"))))
 
     scan_cond = ((F.col("n404") >= TH["n404"]) |
@@ -163,52 +159,46 @@ def main():
                F.struct("n_inj", "req_cnt").alias("ev")))
 
     # ---------------------------------------------------------------- login
+    # 5 分钟窗口同时算：失败次数 / 登录成功数 / IDOR 尝试数。
+    # R_BRUTE_SUCCESS 与 R_IDOR 是链重建（30_chain）的 AUTH/EXPLOIT 阶段证据，
+    # 与六条 E0 主规则共用同一张 alert 表与同一套 alert_uid 规则。
     lg = common.login_events(common.envelope(read(args.topic_login)))
     lg = lg.filter(F.col("src_ip").isNotNull() & F.col("event_ts").isNotNull())
     lg = lg.withWatermark("event_ts", "5 minutes")
 
-    brute = (lg.filter(F.col("event_type") == "login_failed")
-             .groupBy(F.window("event_ts", "5 minutes").alias("w"), "src_ip")
-             .agg(F.count("*").alias("fails"))
-             .filter(F.col("fails") >= TH["brute_fail"])
-             .select(
-                 F.col("w.start").alias("ts"),
-                 F.col("src_ip"),
-                 F.lit("brute").alias("category"),
-                 F.lit("R_BRUTE").alias("rule_id"),
-                 F.lit(1).alias("severity"),
-                 F.lit("/login").alias("path_template"),
-                 F.struct("fails").alias("ev")))
+    login_win = (lg.groupBy(F.window("event_ts", "5 minutes").alias("w"), "src_ip")
+                 .agg(F.count("*").alias("events"),
+                      F.sum(F.when(F.col("event_type") == "login_failed", 1).otherwise(0)).alias("fails"),
+                      F.sum(F.when(F.col("event_type") == "login_success", 1).otherwise(0)).alias("ok"),
+                      F.sum(F.when(F.col("event_type") == "idor_attempt", 1).otherwise(0)).alias("idor")))
 
-    # Spark 3.1.3 不允许 union 三个分支（每个分支都引用同一个 streaming Aggregate，
-    # 会被 UnsupportedOperationChecker 当成多个 streaming aggregation）。
-    # 改为在一次聚合之后用 explode 把同一行的多条规则命中展开成多行。
-    alert_ev = F.struct("req_cnt", "n404", "uniq_path", "n_sens", "n_inj", "path_entropy")
-    cand_scan = F.when(scan_cond, F.struct(
-        F.lit("scan").alias("category"),
-        F.when(F.col("n404") >= TH["n404"], F.lit("R_SCAN_404"))
-         .when(F.col("uniq_path") >= TH["uniq_path"], F.lit("R_SCAN_PATHS"))
-         .otherwise(F.lit("R_SCAN_ENTROPY")).alias("rule_id"),
-        F.when(F.col("n404") >= TH["n404"], F.lit(1)).otherwise(F.lit(2)).alias("severity"),
-        alert_ev.alias("ev")))
-    cand_sens = F.when(F.col("n_sens") >= TH["sensitive"], F.struct(
-        F.lit("scan").alias("category"), F.lit("R_RECON_SENS").alias("rule_id"),
-        F.lit(2).alias("severity"), alert_ev.alias("ev")))
-    cand_inj = F.when(F.col("n_inj") >= TH["inject"], F.struct(
-        F.lit("inject").alias("category"), F.lit("R_INJECT").alias("rule_id"),
-        F.lit(1).alias("severity"), alert_ev.alias("ev")))
+    brute_cond = F.col("fails") >= TH["brute_fail"]
+    login_ev = F.struct("events", "fails", "ok", "idor")
+    cand_brute = F.when(brute_cond, F.struct(
+        F.lit("brute").alias("category"), F.lit("R_BRUTE").alias("rule_id"),
+        F.lit(1).alias("severity"), F.lit("/login").alias("path_template"),
+        login_ev.alias("ev")))
+    cand_brute_ok = F.when(brute_cond & (F.col("ok") > 0), F.struct(
+        F.lit("auth").alias("category"), F.lit("R_BRUTE_SUCCESS").alias("rule_id"),
+        F.lit(1).alias("severity"), F.lit("/login").alias("path_template"),
+        login_ev.alias("ev")))
+    cand_idor = F.when(F.col("idor") > 0, F.struct(
+        F.lit("unauth").alias("category"), F.lit("R_IDOR").alias("rule_id"),
+        F.lit(2).alias("severity"), F.lit("/api/user/{id}").alias("path_template"),
+        login_ev.alias("ev")))
 
-    exploded = win.withColumn(
-        "_alert", F.explode(F.filter(F.array(cand_scan, cand_sens, cand_inj), lambda x: x.isNotNull())))
-    access_rules = exploded.select(
+    # 同一条聚合结果用 explode 展开多条规则，避免多次 streaming aggregation。
+    login_exploded = login_win.withColumn(
+        "_alert", F.explode(F.filter(F.array(cand_brute, cand_brute_ok, cand_idor),
+                                      lambda x: x.isNotNull())))
+    login_rules = login_exploded.select(
         F.col("w.start").alias("ts"), F.col("src_ip"),
         F.col("_alert.category").alias("category"),
         F.col("_alert.rule_id").alias("rule_id"),
         F.col("_alert.severity").alias("severity"),
-        F.lit(None).cast(StringType()).alias("path_template"),
+        F.col("_alert.path_template").alias("path_template"),
         F.col("_alert.ev").alias("ev"))
-    alerts_access = base_alert(access_rules)
-    alerts_brute = base_alert(brute)
+    alerts_login = base_alert(login_rules)
 
     sinks = {s.strip() for s in args.sink.split(",") if s.strip()}
 
@@ -245,9 +235,9 @@ def main():
              .start())
 
     # Spark 3.1.3 不允许一条查询里出现多个 streaming aggregation。
-    # 把 access 派生的规则与 login 的 R_BRUTE 拆成两条独立查询，checkpoint 分开。
+    # 把 access 派生的规则与 login 派生的规则拆成两条独立查询，checkpoint 分开。
     start_sinks(alerts_access, "access")
-    start_sinks(alerts_brute, "brute")
+    start_sinks(alerts_login, "login")
 
     print("[run] 规则检测已启动，sinks=", sinks)
     spark.streams.awaitAnyTermination()
