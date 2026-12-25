@@ -34,7 +34,7 @@
   var VIEW_TITLE = { overview: '实时总览', geo: '溯源地图', alerts: '告警中心', chains: '攻击链溯源', dataset: 'CIC 数据基准', pipeline: '数据流水线', exp: '实验对比' };
   var VIEW_SUB = { overview: 'MySQL 在线 · 每 3 秒自动刷新', geo: 'GeoIP 归属 · 滚轮缩放 / 拖拽平移', alerts: 'logdet.alert · 告警明细', chains: 'attack_chain / chain_stage', dataset: '下载数据 · CICIDS2017 全量聚合', pipeline: '靶站 → Kafka → Spark → MySQL → 本屏', exp: '本轮数据离线复算 · 5 组配置 · 测试集指标' };
 
-  var state = { data: null, view: 'overview', loading: false, lastError: '', lastOK: 0, knownAlertIds: {}, geoBuilt: false, geoView: { k: 1, x: 0, y: 0 }, geoDrag: null, geoBound: false, geoTargetPoint: null, geoSelected: null, exp: null, expMetric: 'f1', prevTraffic: null, trafficDelta: 0, auto: true, pipeNode: 'site', flowOn: true };
+  var state = { data: null, view: 'overview', loading: false, lastError: '', lastOK: 0, knownAlertIds: {}, geoBuilt: false, geoView: { k: 1, x: 0, y: 0 }, geoDrag: null, geoBound: false, geoTargetPoint: null, geoSelected: null, selChain: null, exp: null, expMetric: 'f1', prevTraffic: null, trafficDelta: 0, auto: true, pipeNode: 'site', flowOn: true };
 
   function esc(s) {
     return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
@@ -282,46 +282,167 @@
     if (emp) emp.style.display = rows.length ? 'none' : '';
   }
 
-  // ---------------------------------------------------------------- 攻击链
-  function renderChains(d) {
-    var stats = $('#chainStats'), list = $('#chainList');
-    if (!stats || !list) return;
-    var c = d.chains || {}, sc = c.stage_counts || {};
-    var stageRows = 0; STAGES.forEach(function (s) { stageRows += (sc[s] || 0); });
-    stats.innerHTML = [
-      ['攻击链总数', c.total || 0, 'attack_chain'],
-      ['≥3 阶段链', c.ge3 || 0, '可复盘完整链'],
-      ['断链', c.broken || 0, 'is_broken=1'],
-      ['阶段节点', stageRows, 'chain_stage 行数']
-    ].map(function (x) {
-      return '<div class="card lv-chain-stat"><div class="lbl">' + x[0] + ' <span class="lv-tag">' + x[2] + '</span></div><div class="val">' + num(x[1]) + '</div></div>';
-    }).join('');
+  // ---------------------------------------------------------------- 攻击链溯源（旧版列表 + 时间线）
+  var CHAIN4 = ['RECON', 'BRUTE', 'AUTH', 'EXPLOIT'];
+  var CHAIN_MARK = { RECON: '侦', BRUTE: '爆', AUTH: '陷', EXPLOIT: '用' };
+  var CHAIN_COUNTRY_ZH = { US: '美国', AU: '澳大利亚', RU: '俄罗斯', JP: '日本', BR: '巴西', ZA: '南非', DE: '德国', CH: '瑞士', CN: '中国' };
 
-    var chains = c.latest || [];
-    if (!chains.length) {
-      list.innerHTML = '<div class="card"><div class="card-b lv-empty">还没有攻击链 — 等 30_chain.py 把告警送入 chain_core 后这里会出现。</div></div>';
+  function _chainMissing(c) {
+    var have = {}; (c.stages || []).forEach(function (x) { have[x.stage] = true; });
+    var mx = CHAIN4.indexOf(c.max_stage); if (mx < 0) mx = CHAIN4.length - 1;
+    return CHAIN4.filter(function (st) { return CHAIN4.indexOf(st) <= mx && !have[st]; });
+  }
+  function _chainBroken(c, missing) { return !!c.is_broken || missing.length > 0; }
+  function _stageRuleIds(s) {
+    var m = String(s.summary || '').match(/规则=([^）)]+)/);
+    return m ? m[1].split(',').map(function (x) { return x.trim(); }).filter(Boolean) : [];
+  }
+  function _stageCount(s) {
+    var m = String(s.summary || '').match(/（\s*(\d+)\s*条告警/);
+    return m ? Number(m[1]) : 1;
+  }
+  function _chainSeverity(rules, d) {
+    var best = 4, seen = (d && d.recent_alerts) || [];
+    rules.forEach(function (rid) {
+      for (var i = 0; i < seen.length; i++) if (seen[i].rule_id === rid) { var sv = Number(seen[i].severity || 2); if (sv < best) best = sv; break; }
+    });
+    if (best === 4) {
+      var fb = { R_SCAN_404: 1, R_SCAN_PATHS: 1, R_SCAN_ENTROPY: 1, R_INJECT: 1, R_BRUTE: 1, R_BRUTE_SUCCESS: 1, R_RECON_SENS: 2, R_IDOR: 2 };
+      rules.forEach(function (rid) { if (fb[rid] && fb[rid] < best) best = fb[rid]; });
+    }
+    return best;
+  }
+  function _chainSorted(d) {
+    var arr = ((d && d.chains && d.chains.latest) || []).slice();
+    arr.sort(function (a, b) {
+      var x = (b.stage_count || 0) - (a.stage_count || 0); if (x) return x;
+      return String(b.start_ts || '').localeCompare(String(a.start_ts || ''));
+    });
+    return arr;
+  }
+  function _chainByUid(d, uid) {
+    var arr = (d && d.chains && d.chains.latest) || [];
+    for (var i = 0; i < arr.length; i++) if (arr[i].chain_uid === uid) return arr[i];
+    return null;
+  }
+  function _chainGeoItem(ip) {
+    var items = (state.data && state.data.geo && state.data.geo.items) || [];
+    for (var i = 0; i < items.length; i++) if (items[i].ip === ip) return items[i];
+    return null;
+  }
+
+  function renderChainGeo(c) {
+    var box = $('#chainGeo'); if (!box) return;
+    var d = state.data || {};
+    var it = _chainGeoItem(c.src_ip);
+    var tg = (d.geo && d.geo.target) || {};
+    var tname = (CHAIN_COUNTRY_ZH[tg.countryCode] || tg.country || '') + (tg.city ? ' · ' + tg.city : '');
+    if (!it) {
+      box.innerHTML = '<div class="cg-main"><span class="cg-item"><i class="cg-dot src"></i><span class="cg-k">来源</span><b>本机 / 内网</b><span class="cg-ip">' + esc(c.src_ip) +
+        '</span></span><span class="cg-arrow">→</span><span class="cg-item"><i class="cg-dot tgt"></i><span class="cg-k">目标</span><b>本机 IP 位置' +
+        (tname ? ' · ' + esc(tname) : '') + '</b></span><span class="cg-dist">内网来源 · 无地理距离</span></div><span class="cg-hint">该来源未做地理定位</span>';
       return;
     }
-    list.innerHTML = chains.map(function (ch) {
-      var h = '<div class="card lv-chain-card">';
-      h += '<div class="lv-chain-head"><b>' + esc(ch.chain_uid) + '</b>' +
-        '<span class="lv-chain-badge' + (ch.is_broken ? ' broken' : '') + '">' + (ch.is_broken ? '断链' : '完整链') + '</span>' +
-        '<span class="lv-note" style="margin:0">源 ' + esc(ch.src_ip) + ' · ' + esc(ch.start_ts) + ' → ' + esc(timeOnly(ch.end_ts)) + '</span>' +
-        '<span class="lv-note" style="margin:0;margin-left:auto">最高 <b>' + esc(ch.max_stage || '—') + '</b> · 置信度 <b>' + fixed(ch.confidence, 3) + '</b> · 阶段 ' + ch.stage_count + '</span></div>';
-      h += '<div class="lv-chain-meta"><span>源 IP <b>' + esc(ch.src_ip) + '</b></span><span>会话 <b>' + esc(ch.session_key) + '</b></span>' +
-        '<span>持续 <b>' + ch.duration_sec + ' s</b></span><span>is_broken <b>' + (ch.is_broken ? '1' : '0') + '</b></span></div>';
-      h += '<div class="lv-stages">';
-      (ch.stages || []).forEach(function (s) {
-        h += '<div class="lv-stage" data-stage="' + esc(s.stage) + '">' +
-          '<div class="lv-stage-no">阶段 ' + s.stage_order + ' / ' + esc(s.stage) + '</div>' +
-          '<div class="lv-stage-name">' + esc(stageName(s.stage)) + '</div>' +
-          '<div class="lv-stage-time">' + esc(s.ts) + '</div>' +
-          '<div class="lv-stage-summary">' + esc(s.summary || '') + '</div></div>';
-      });
-      h += '</div></div>';
-      return h;
-    }).join('');
+    var dist = null;
+    if (tg.lat != null && tg.lon != null) dist = geoDistanceKm({ lat: it.lat, lon: it.lon }, { lat: tg.lat, lon: tg.lon });
+    var sname = (CHAIN_COUNTRY_ZH[it.countryCode] || it.country || '') + (it.city ? ' · ' + it.city : '');
+    box.innerHTML = '<div class="cg-main">' +
+      '<span class="cg-item"><i class="cg-dot src"></i><span class="cg-k">来源</span><b>' + esc(sname) + '</b><span class="cg-ip">' + esc(c.src_ip) + '</span></span>' +
+      '<span class="cg-arrow">→</span>' +
+      '<span class="cg-item"><i class="cg-dot tgt"></i><span class="cg-k">目标</span><b>本机 IP 位置' + (tname ? ' · ' + esc(tname) : '') + '</b></span>' +
+      (dist != null ? '<span class="cg-dist">约 ' + dist.toLocaleString('en-US') + ' km</span>' : '') +
+      '</div><button class="btn ghost" id="btnGeoLink" type="button">溯源地图 →</button>';
   }
+
+  function renderChainList(d) {
+    var box = $('#chainList'); if (!box) return;
+    var arr = _chainSorted(d), scroll = box.scrollTop;
+    var brokenN = 0;
+    arr.forEach(function (c) { if (_chainBroken(c, _chainMissing(c))) brokenN++; });
+    if ($('#chainStat')) $('#chainStat').textContent = arr.length + ' 条 · 断链 ' + brokenN;
+    if ($('#chainBroken')) $('#chainBroken').textContent = String(brokenN);
+    if ($('#chainTotal')) $('#chainTotal').textContent = String(arr.length);
+    if ($('#chainRate')) $('#chainRate').textContent = (arr.length ? Math.round(100 * brokenN / arr.length) : 0) + '% 断链';
+    if (!arr.length) { box.innerHTML = '<div class="empty">暂无攻击链</div>'; return; }
+    box.innerHTML = arr.map(function (c) {
+      var miss = _chainMissing(c), br = _chainBroken(c, miss);
+      var bars = CHAIN4.map(function (st) {
+        var has = (c.stages || []).some(function (s) { return s.stage === st; });
+        return '<i class="' + (has ? 'on' : (miss.indexOf(st) >= 0 ? 'gap' : '')) + '"></i>';
+      }).join('');
+      return '<div class="chain-item' + (state.selChain === c.chain_uid ? ' on' : '') + '" data-id="' + esc(c.chain_uid) + '">' +
+        '<div class="row1"><span class="ip">' + esc(c.src_ip) + '</span>' +
+        '<span class="badge ' + (br ? 'red' : 'fused') + '" style="margin-left:auto">' + (br ? '断链' : '完整') + '</span></div>' +
+        '<div class="row2"><span>' + esc(String(c.start_ts || '').slice(11, 16)) + '</span><span>·</span><span>' + (c.stage_count || 0) + ' 阶段</span><span>·</span><span>置信 ' + fixed(c.confidence, 2) + '</span></div>' +
+        '<div class="stage-bars">' + bars + '</div></div>';
+    }).join('');
+    box.scrollTop = scroll;
+  }
+
+  function renderChainTimeline(c, animate) {
+    var title = $('#chainTitle'), badge = $('#chainBadge'), tl = $('#chainTimeline');
+    if (!title || !badge || !tl) return;
+    if (!c) {
+      title.textContent = '选择左侧一条链';
+      badge.className = 'badge gray'; badge.textContent = '—';
+      tl.innerHTML = '<div class="empty">从左侧选择一条攻击链，查看阶段时间线与证据</div>';
+      var cg0 = $('#chainGeo'); if (cg0) cg0.innerHTML = '<span class="cg-hint">选择一条攻击链后显示来源 → 目标</span>';
+      return;
+    }
+    var d = state.data || {};
+    var miss = _chainMissing(c), broken = _chainBroken(c, miss);
+    title.textContent = '攻击链 · ' + c.src_ip;
+    badge.className = 'badge ' + (broken ? 'red' : 'fused');
+    badge.textContent = (broken ? '断链' : '完整') + ' · 置信 ' + fixed(c.confidence, 2);
+    renderChainGeo(c);
+
+    var map = {}; (c.stages || []).forEach(function (s) { map[s.stage] = s; });
+    var html = CHAIN4.map(function (st) {
+      var obs = map[st];
+      if (!obs) {
+        return '<div class="stage miss"><div class="mark">?</div><div class="st-card">' +
+          '<div class="st-title">' + esc(stageName(st)) + '<span class="st-time">缺失</span></div>' +
+          '<div class="st-sum">未观测到该阶段（可能漏检或未采集）；该链缺少此阶段的证据。</div></div></div>';
+      }
+      var rules = _stageRuleIds(obs);
+      var sev = _chainSeverity(rules, d);
+      var tags = '<span class="badge gray">' + _stageCount(obs) + ' 条告警</span>' +
+        rules.map(function (r) { return '<span class="badge rule">' + esc(r) + '</span>'; }).join('');
+      return '<div class="stage"><div class="mark">' + CHAIN_MARK[st] + '</div><div class="st-card">' +
+        '<div class="st-title">' + esc(stageName(st)) + ' <span class="badge p' + (sev - 1) + '">P' + (sev - 1) + '</span>' +
+        '<span class="st-time">' + esc(String(obs.ts || '').slice(5, 19)) + '</span></div>' +
+        '<div class="st-sum">' + esc(obs.summary || '') + '</div>' +
+        '<div class="st-tags">' + tags + '</div></div></div>';
+    }).join('');
+    var note = broken
+      ? '断链原因：' + (miss.length ? '缺少阶段 ' + miss.map(stageName).join('、') : '阶段间时间跨度过大') + '。这类链需要人工结合原始日志补齐。'
+      : '四个阶段均可由告警重建，证据闭合。重建时延 ' + (c.duration_sec || 0) + ' 秒。';
+    tl.innerHTML = html + '<div class="note" style="margin-top:8px">' + esc(note) + '</div>';
+
+    if (animate) {
+      Array.prototype.forEach.call(tl.querySelectorAll('.stage'), function (el, i) {
+        el.style.opacity = '0'; el.style.transform = 'translateX(-12px)'; el.style.transition = 'none';
+        setTimeout(function () {
+          el.style.transition = 'opacity .32s ease, transform .32s ease';
+          el.style.opacity = '1'; el.style.transform = 'translateX(0)';
+        }, 80 + i * 230);
+      });
+    }
+  }
+
+  function renderChains(d) {
+    var arr = _chainSorted(d);
+    if (!arr.length) {
+      if ($('#chainStat')) $('#chainStat').textContent = '0 条';
+      renderChainList(d); renderChainTimeline(null, false);
+      return;
+    }
+    if (!state.selChain || !arr.some(function (c) { return c.chain_uid === state.selChain; })) state.selChain = arr[0].chain_uid;
+    renderChainList(d);
+    var c = null; for (var i = 0; i < arr.length; i++) if (arr[i].chain_uid === state.selChain) c = arr[i];
+    if (c) renderChainTimeline(c, false);
+  }
+
 
   // ---------------------------------------------------------------- 数据基准
   function renderDataset() {
@@ -1281,6 +1402,28 @@
       renderAlerts(state.data);
       switchView('alerts');
     });
+    if ($('#chainList')) $('#chainList').addEventListener('click', function (e) {
+      var el = e.target && e.target.closest ? e.target.closest('.chain-item') : null;
+      if (!el || !state.data) return;
+      state.selChain = el.getAttribute('data-id');
+      renderChainList(state.data);
+      var c = _chainByUid(state.data, state.selChain);
+      if (c) renderChainTimeline(c, true);
+    });
+    if ($('#btnReplay')) $('#btnReplay').addEventListener('click', function () {
+      if (!state.data) return;
+      var c = _chainByUid(state.data, state.selChain);
+      if (c) renderChainTimeline(c, true);
+    });
+    if ($('#chainGeo')) $('#chainGeo').addEventListener('click', function (e) {
+      var b = e.target && e.target.closest ? e.target.closest('#btnGeoLink') : null;
+      if (!b || !state.data) return;
+      var c = _chainByUid(state.data, state.selChain); if (!c) return;
+      var g = _chainGeoItem(c.src_ip); if (!g) return;
+      state.geoSelected = c.src_ip;
+      renderGeo(state.data);
+      switchView('geo');
+    });
     bindGeoControls();
     Flow.init();
     load();
@@ -1369,6 +1512,31 @@
     if (swf) swf.click();
     if ($('#btnBurst')) $('#btnBurst').click();
     chk('脉冲按钮', $('#btnBurst') && $('#btnBurst').textContent.indexOf('脉冲中') >= 0, $('#btnBurst') ? $('#btnBurst').textContent : '');
+
+    var chainNav = document.querySelector('.nav-item[data-view="chains"]');
+    if (chainNav) chainNav.click();
+    await _selftestWait(250);
+    chk('链列表', document.querySelectorAll('#chainList .chain-item').length > 0, 'items=' + document.querySelectorAll('#chainList .chain-item').length);
+    chk('链时间线 4 阶段', document.querySelectorAll('#chainTimeline .stage').length === 4, 'stages=' + document.querySelectorAll('#chainTimeline .stage').length);
+    var c8 = null;
+    document.querySelectorAll('#chainList .chain-item').forEach(function (el) { if (!c8 && el.textContent.indexOf('8.8.8.8') >= 0) c8 = el; });
+    if (c8) c8.click();
+    await _selftestWait(250);
+    chk('点选链 + 地理条', !!c8 && $('#chainTitle').textContent.indexOf('8.8.8.8') >= 0 && $('#chainGeo').textContent.indexOf('km') >= 0 && !!document.querySelector('#btnGeoLink'), $('#chainTitle') ? $('#chainTitle').textContent : '');
+    if ($('#btnReplay')) $('#btnReplay').click();
+    await _selftestWait(120);
+    chk('回放按钮', typeof $('#btnReplay') === 'object' && document.querySelectorAll('#chainTimeline .stage').length === 4);
+    var glb = $('#btnGeoLink');
+    if (glb) glb.click();
+    await _selftestWait(200);
+    chk('链地理条可跳地图', document.querySelector('#view-geo.active') && state.geoSelected === '8.8.8.8', state.geoSelected || '');
+    if (chainNav) chainNav.click();
+    await _selftestWait(200);
+    var mci = null;
+    document.querySelectorAll('#chainList .chain-item').forEach(function (el) { if (!mci && el.textContent.indexOf('5.9.0.1') >= 0) mci = el; });
+    if (mci) mci.click();
+    await _selftestWait(250);
+    chk('缺失阶段占位', document.querySelectorAll('#chainTimeline .stage.miss').length >= 2, 'miss=' + document.querySelectorAll('#chainTimeline .stage.miss').length);
 
     var expNav = document.querySelector('.nav-item[data-view="exp"]');
     if (expNav) expNav.click();

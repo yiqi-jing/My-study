@@ -291,8 +291,41 @@
 
       <!-- ================= 3. 攻击链溯源 ================= -->
       <section class="view" id="view-chains">
-        <div class="lv-chain-stats" id="chainStats"></div>
-        <div id="chainList"></div>
+        <div class="chain-grid">
+
+          <div class="card" style="display:flex;flex-direction:column;height:calc(100vh - 132px)">
+            <div class="card-h">
+              <h3>会话级攻击链</h3>
+              <span class="sub" id="chainStat">0 条</span>
+            </div>
+            <div class="card-b" style="overflow:auto;flex:1">
+              <div class="chain-list" id="chainList"></div>
+            </div>
+            <div class="funnel">
+              <span>断链 <b id="chainBroken">0</b></span>
+              <span class="arrow">/</span>
+              <span>总计 <b id="chainTotal">0</b></span>
+              <span class="arr" id="chainRate">0%</span>
+            </div>
+          </div>
+
+          <div class="card" style="height:calc(100vh - 132px);display:flex;flex-direction:column">
+            <div class="card-h">
+              <h3 id="chainTitle">选择左侧一条链</h3>
+              <div class="right">
+                <span class="badge gray" id="chainBadge">—</span>
+                <button class="btn" id="btnReplay">▶ 回放</button>
+              </div>
+            </div>
+            <div class="chain-geo" id="chainGeo"></div>
+            <div style="flex:1;overflow:auto" class="card-b">
+              <div class="timeline" id="chainTimeline">
+                <div class="empty">从左侧选择一条攻击链，查看阶段时间线与证据</div>
+              </div>
+            </div>
+          </div>
+
+        </div>
       </section>
 
       <!-- ================= 4. CIC 数据基准（下载数据） ================= -->
