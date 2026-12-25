@@ -400,3 +400,57 @@ html[data-theme="paper"] .lv-geo-scale { background: rgba(255,255,255,.82); }
 .cg-dist { font-family: var(--mono); font-size: 10px; color: var(--dim); }
 #btnGeoLink { margin-left: auto; padding: 4px 10px; font-size: 11px; flex: none; }
 .cg-hint { font-size: 11px; color: var(--dim); }
+
+
+/* ===== 告警中心：计数卡 / 规则·类别·来源分布 ===== */
+.lv-akpis { display: grid; grid-template-columns: repeat(7, 1fr); gap: 10px; margin-bottom: 12px; }
+.lv-akpi { padding: 10px 12px 9px; min-width: 0; }
+.lv-akpi-l { display: block; font-size: 10.5px; color: var(--dim); white-space: nowrap; }
+.lv-akpi-v { display: block; font-family: var(--mono); font-size: 22px; font-weight: 600; line-height: 1.2; margin: 2px 0; color: var(--text); }
+.lv-akpi-s { display: block; font-size: 9.5px; color: var(--dim); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#alertKAll { color: var(--cyan); }
+#alertKShown { color: var(--cyan); }
+#alertKOpen { color: var(--amber); }
+#alertKP0 { color: var(--p0); }
+#alertKP1 { color: var(--p1); }
+#alertKAuth { color: var(--violet); }
+#alertKSrc { color: var(--green); }
+
+.lv-alert-mix { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr) minmax(0, 1fr); gap: 12px; margin-bottom: 12px; align-items: stretch; }
+.lv-alert-mix .card { min-width: 0; }
+.lv-ac-list { display: flex; flex-direction: column; gap: 2px; }
+.lv-ac-row { display: grid; grid-template-columns: 174px minmax(34px, 1fr) 40px 42px; align-items: center; gap: 8px; padding: 5px 6px; border-radius: 6px; border: 1px solid transparent; cursor: pointer; transition: background .15s, border-color .15s; }
+.lv-ac-row:hover { background: rgba(148,163,184,.08); }
+.lv-ac-row.on { background: rgba(34,211,238,.10); border-color: rgba(34,211,238,.4); }
+.lv-ac-row:focus-visible { outline: 1px solid var(--cyan); outline-offset: 1px; }
+.lv-ac-row .nm { font-family: var(--mono); font-size: 11px; color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.lv-ac-row .nm small { font-family: var(--sans); font-size: 10px; color: var(--dim); margin-left: 5px; }
+.lv-ac-bar { display: block; height: 6px; border-radius: 4px; background: rgba(148,163,184,.12); overflow: hidden; }
+.lv-ac-bar i { display: block; height: 100%; border-radius: 4px; }
+.lv-ac-n { font-family: var(--mono); font-size: 11.5px; text-align: right; color: var(--text); font-weight: 500; }
+.lv-ac-p { font-family: var(--mono); font-size: 10px; text-align: right; color: var(--dim); }
+.lv-ac-empty { font-size: 11px; color: var(--dim); padding: 4px 2px; }
+#alertCatCounts .lv-ac-row { grid-template-columns: 96px minmax(34px, 1fr) 40px 42px; }
+#alertSourceCounts .lv-ac-row { grid-template-columns: 120px minmax(34px, 1fr) 40px 42px; }
+
+.lv-alert-bar { display: flex; align-items: center; gap: 7px; flex-wrap: wrap; padding: 0 16px 10px; }
+.lv-alert-count { font-family: var(--mono); font-size: 11.5px; color: var(--text); }
+#alertActiveFilters { display: inline-flex; flex-wrap: wrap; gap: 4px; align-items: center; }
+#alertActiveFilters .lv-filter-chip { display: inline-block; border: 1px solid var(--line); border-radius: 999px; padding: 1px 7px; color: var(--muted); background: rgba(148,163,184,.06); font-size: 10.5px; }
+#alertActiveFilters .lv-ac-empty { padding: 0; }
+#btnAlertClear { padding: 3px 9px; font-size: 11px; }
+#btnAlertClear[disabled] { opacity: .38; cursor: default; }
+.lv-alert-loaded { margin-left: auto; font-size: 10.5px; color: var(--dim); }
+.lv-alert-loaded b { font-family: var(--mono); font-weight: 500; color: var(--muted); }
+#view-alerts .lv-tbl-wrap { max-height: calc(100vh - 500px); min-height: 240px; }
+@media (max-width: 1440px) {
+  .lv-akpis { grid-template-columns: repeat(4, 1fr); }
+  .lv-alert-mix { grid-template-columns: 1fr 1fr; }
+  #alertSourceCounts { grid-column: 1 / -1; }
+  #view-alerts .lv-tbl-wrap { max-height: calc(100vh - 410px); }
+}
+@media (max-width: 1100px) {
+  .lv-akpis { grid-template-columns: repeat(2, 1fr); }
+  .lv-alert-mix { grid-template-columns: 1fr; }
+  #alertSourceCounts { grid-column: auto; }
+}

@@ -92,7 +92,7 @@ def main():
         consumer_timeout_ms=args.timeout_ms,
     )
 
-    print(f"[run] 消费 {args.topic} -> mysql://{args.mysql}/{args.database}")
+    print(f"[run] 消费 {args.topic} -> mysql://{args.mysql}/{args.database} (group={args.group_id}, commit offsets after each batch)")
     total = 0
     rows = []
     t0 = time.time()
@@ -118,6 +118,10 @@ def main():
                 conn.commit()
                 total += len(rows)
                 rows.clear()
+                try:
+                    consumer.commit()  # 记录已入库位点；重启从该位点继续，避免重放旧告警/旧配比
+                except Exception as exc:  # noqa: BLE001
+                    print(f"  [warn] kafka offset commit failed: {exc}", file=sys.stderr, flush=True)
                 print(f"  inserted={total} rate={total/max(time.time()-t0,1):.0f}/s", flush=True)
                 if args.once:
                     break
@@ -128,6 +132,10 @@ def main():
             cur.executemany(INSERT, rows)
             conn.commit()
             total += len(rows)
+            try:
+                consumer.commit()
+            except Exception as exc:  # noqa: BLE001
+                print(f"  [warn] kafka offset commit failed: {exc}", file=sys.stderr, flush=True)
         consumer.close()
         cur.close()
         conn.close()

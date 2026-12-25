@@ -34,7 +34,7 @@
   var VIEW_TITLE = { overview: '实时总览', geo: '溯源地图', alerts: '告警中心', chains: '攻击链溯源', dataset: 'CIC 数据基准', pipeline: '数据流水线', exp: '实验对比' };
   var VIEW_SUB = { overview: 'MySQL 在线 · 每秒自动刷新', geo: 'GeoIP 归属 · 滚轮缩放 / 拖拽平移', alerts: 'logdet.alert · 告警明细', chains: 'attack_chain / chain_stage', dataset: '下载数据 · CICIDS2017 全量聚合', pipeline: '靶站 → Kafka → Spark → MySQL → 本屏', exp: '本轮数据离线复算 · 5 组配置 · 测试集指标' };
 
-  var state = { data: null, view: 'overview', loading: false, lastError: '', lastOK: 0, knownAlertIds: {}, geoBuilt: false, geoView: { k: 1, x: 0, y: 0 }, geoDrag: null, geoBound: false, geoTargetPoint: null, geoSelected: null, selChain: null, exp: null, expMetric: 'f1', prevTraffic: null, trafficDelta: 0, auto: true, pipeNode: 'site', flowOn: true };
+  var state = { data: null, view: 'overview', loading: false, lastError: '', lastOK: 0, knownAlertIds: {}, geoBuilt: false, geoView: { k: 1, x: 0, y: 0 }, geoDrag: null, geoBound: false, geoTargetPoint: null, geoSelected: null, selChain: null, alertRule: null, alertCat: null, exp: null, expMetric: 'f1', prevTraffic: null, trafficDelta: 0, auto: true, pipeNode: 'site', flowOn: true };
 
   function esc(s) {
     return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
@@ -119,7 +119,8 @@
     STAGES.forEach(function (s) { if (sc[s]) covered++; });
     $('#kStages').innerHTML = String(covered) + '<small>/ 5</small>';
     var latest = (c.latest && c.latest[0]) || null;
-    $('#kStagesD').textContent = latest && latest.max_stage ? ('最新链最高 ' + latest.max_stage) : '尚无链';
+    var topchain = _chainSorted(d)[0] || null;
+    $('#kStagesD').textContent = topchain && topchain.max_stage ? ('最高阶段 ' + topchain.max_stage) : '尚无链';
     $('#navAlertCount').textContent = num(total);
     $('#navChainCount').textContent = num(c.total);
     var cic = window.LDCICIDS;
@@ -216,7 +217,7 @@
 
   function renderLatestChain(d) {
     var box = $('#latestChain'); if (!box) return;
-    var c = (d.chains && d.chains.latest && d.chains.latest[0]) || null;
+    var c = _chainSorted(d)[0] || null;
     if (!c) { box.innerHTML = '<div class="lv-empty">尚未重建出攻击链</div>'; return; }
     var h = '<div class="lv-inline-chain">';
     (c.stages || []).forEach(function (s, i) {
@@ -227,7 +228,7 @@
     h += '<div class="lv-note" style="margin-top:10px">源 <b>' + esc(c.src_ip) + '</b> · 开始 ' + esc(c.start_ts || '') + ' · 置信度 <b>' + fixed(c.confidence, 3) + '</b> · ' + (c.is_broken ? '断链' : '完整链') + ' · 阶段数 <b>' + c.stage_count + '</b></div>';
     box.innerHTML = h;
     var sub = $('#latestChainSub');
-    if (sub) sub.textContent = '最新 1 条 · 共 ' + (d.chains.total || 0) + ' 条';
+    if (sub) sub.textContent = '最高阶段 1 条 · 共 ' + (d.chains.total || 0) + ' 条';
   }
 
   function kvRow(k, v) {
@@ -252,19 +253,108 @@
   }
 
   // ---------------------------------------------------------------- 告警中心
+  var RULE_CN = {
+    R_SCAN_404: '扫描 404', R_SCAN_PATHS: '扫描路径', R_SCAN_ENTROPY: '扫描熵异常',
+    R_RECON_SENS: '敏感路径探测', R_INJECT: '注入 / 穿越探测', R_BRUTE: '口令爆破',
+    R_BRUTE_SUCCESS: '成功登录', R_IDOR: '越权访问'
+  };
+  var RULE_CAT = { R_SCAN_404: 'scan', R_SCAN_PATHS: 'scan', R_SCAN_ENTROPY: 'scan', R_RECON_SENS: 'scan', R_INJECT: 'inject', R_BRUTE: 'brute', R_BRUTE_SUCCESS: 'auth', R_IDOR: 'unauth' };
+  function ruleName(id) { return RULE_CN[id] || id || '—'; }
+  function _countOf(list, key) {
+    for (var i = 0; i < (list || []).length; i++) if (String(list[i].key) === String(key)) return Number(list[i].n || 0);
+    return 0;
+  }
+
   function alertMatches(a, q, sev) {
     if (sev !== 'all' && String(a.severity) !== String(sev)) return false;
+    if (state.alertRule && a.rule_id !== state.alertRule) return false;
+    if (state.alertCat && a.category !== state.alertCat) return false;
     if (!q) return true;
-    var hay = (a.src_ip + ' ' + (a.rule_id || '') + ' ' + (a.category || '') + ' ' + (a.engine || '') + ' ' + (a.alert_uid || '')).toLowerCase();
+    var hay = (a.src_ip + ' ' + (a.rule_id || '') + ' ' + ruleName(a.rule_id) + ' ' + (a.category || '') + ' ' + catName(a.category) + ' ' + (a.engine || '') + ' ' + (a.alert_uid || '')).toLowerCase();
     return hay.indexOf(q) >= 0;
+  }
+
+  function _acRow(attr, nameHtml, n, max, pct, color, on, title) {
+    var w = max > 0 ? Math.max(2, Math.round(100 * n / max)) : 0;
+    return '<div class="lv-ac-row' + (on ? ' on' : '') + '" ' + attr + ' role="button" tabindex="0" title="' + esc(title || '') + '">' +
+      '<span class="nm">' + nameHtml + '</span>' +
+      '<span class="lv-ac-bar"><i style="width:' + w + '%;background:' + color + '"></i></span>' +
+      '<b class="lv-ac-n">' + num(n) + '</b>' +
+      '<span class="lv-ac-p">' + pct + '%</span></div>';
+  }
+
+  function renderAlertSummary(d) {
+    var a = d.alerts || {}, total = Number(a.total || 0), p = pal();
+    var sevs = a.by_severity || [], stats = a.by_status || [];
+    var openN = _countOf(stats, 'open');
+    var p0 = _countOf(sevs, '1'), p1 = _countOf(sevs, '2');
+    var bruteN = _countOf(a.by_rule, 'R_BRUTE'), okN = _countOf(a.by_rule, 'R_BRUTE_SUCCESS');
+    $('#alertKAll').textContent = num(total);
+    var allS = $('#alertKAllS');
+    if (allS) allS.textContent = a.max_ts ? ('MySQL 全量 · 最新 ' + timeOnly(a.max_ts)) : 'MySQL 全量';
+    $('#alertKOpen').textContent = num(openN);
+    $('#alertKP0').textContent = num(p0);
+    $('#alertKP1').textContent = num(p1);
+    $('#alertKAuth').textContent = num(okN);
+    var authS = $('#alertKAuthS');
+    if (authS) authS.textContent = bruteN > 0 ? ('占爆破 ' + (Math.round(1000 * okN / bruteN) / 10) + '% · R_BRUTE ' + num(bruteN)) : 'R_BRUTE_SUCCESS';
+    var items = (d.geo && d.geo.items) || [];
+    var cc = {}; items.forEach(function (it) { cc[it.countryCode || '?'] = 1; });
+    $('#alertKSrc').textContent = num(items.length);
+    var srcS = $('#alertKSrcS');
+    if (srcS) srcS.textContent = items.length ? (Object.keys(cc).length + ' 个国家/地区 · GeoIP') : 'GeoIP 可定位';
+
+    var rcats = a.by_category || [];
+    var catSel = $('#catFilter');
+    if (catSel) {
+      var sig = rcats.map(function (x) { return x.key; }).join(',');
+      if (catSel.getAttribute('data-sig') !== sig) {
+        catSel.innerHTML = '<option value="all">全部类别</option>' + rcats.map(function (x) { return '<option value="' + esc(x.key) + '">' + esc(catName(x.key)) + ' (' + num(x.n) + ')</option>'; }).join('');
+        catSel.setAttribute('data-sig', sig);
+      }
+      if (state.alertCat && !rcats.some(function (x) { return x.key === state.alertCat; })) state.alertCat = null;
+      catSel.value = state.alertCat || 'all';
+    }
+
+    var rules = (a.by_rule || []).slice().sort(function (x, y) { return y.n - x.n; });
+    var rmax = rules.length ? rules[0].n : 0;
+    var rbox = $('#alertRuleCounts');
+    if (rbox) {
+      rbox.innerHTML = rules.length ? rules.map(function (r) {
+        var col = p[CAT_COLOR[RULE_CAT[r.key] || 'blue'] || 'blue'];
+        return _acRow('data-alert-rule="' + esc(r.key) + '"', '<span title="' + esc(ruleName(r.key)) + '">' + esc(r.key) + '<small>' + esc(ruleName(r.key)) + '</small></span>', Number(r.n), rmax, total ? (Math.round(1000 * r.n / total) / 10) : 0, col, state.alertRule === r.key, ruleName(r.key) + ' · 点击仅看该规则');
+      }).join('') : '<div class="lv-ac-empty">暂无告警</div>';
+    }
+
+    var cats = rcats.slice().sort(function (x, y) { return y.n - x.n; });
+    var cmax = cats.length ? cats[0].n : 0;
+    var cbox = $('#alertCatCounts');
+    if (cbox) {
+      cbox.innerHTML = cats.length ? cats.map(function (c) {
+        var col = p[CAT_COLOR[c.key] || 'blue'];
+        return _acRow('data-alert-cat="' + esc(c.key) + '"', esc(catName(c.key)), Number(c.n), cmax, total ? (Math.round(1000 * c.n / total) / 10) : 0, col, state.alertCat === c.key, '点击仅看该类别');
+      }).join('') : '<div class="lv-ac-empty">暂无告警</div>';
+    }
+
+    var srcs = (d.sources || []).slice(0, 8);
+    var smax = srcs.length ? srcs[0].n : 0;
+    var sbox = $('#alertSourceCounts');
+    if (sbox) {
+      sbox.innerHTML = srcs.length ? srcs.map(function (s) {
+        return _acRow('data-alert-src="' + esc(s.ip) + '"', esc(s.ip), Number(s.n), smax, total ? (Math.round(1000 * s.n / total) / 10) : 0, p.cyan, false, '点击仅看该来源 IP');
+      }).join('') : '<div class="lv-ac-empty">暂无来源</div>';
+    }
   }
 
   function renderAlerts(d) {
     var body = $('#alertsBody');
     if (!body) return;
-    var q = ($('#alertSearch') && $('#alertSearch').value || '').trim().toLowerCase();
+    renderAlertSummary(d);
+    var qRaw = ($('#alertSearch') && $('#alertSearch').value || '').trim();
+    var q = qRaw.toLowerCase();
     var sev = ($('#sevFilter') && $('#sevFilter').value) || 'all';
     var all = d.recent_alerts || [];
+    var total = Number((d.alerts && d.alerts.total) || 0);
     var rows = all.filter(function (a) { return alertMatches(a, q, sev); });
     body.innerHTML = rows.map(function (a) {
       return '<tr title="alert_uid=' + esc(a.alert_uid) + '">' +
@@ -280,6 +370,19 @@
     }).join('');
     var emp = $('#alertsEmpty');
     if (emp) emp.style.display = rows.length ? 'none' : '';
+    if ($('#alertKShown')) $('#alertKShown').textContent = num(rows.length);
+    if ($('#alertResultCount')) $('#alertResultCount').textContent = '筛选命中 ' + num(rows.length) + ' 条 / 已加载 ' + num(all.length) + ' 条';
+
+    var f = [];
+    if (state.alertRule) f.push('规则 ' + state.alertRule);
+    if (state.alertCat) f.push('类别 ' + catName(state.alertCat));
+    if (sev !== 'all') f.push('级别 P' + (Number(sev) - 1));
+    if (q) f.push('搜索 “' + esc(qRaw) + '”');
+    var af = $('#alertActiveFilters');
+    if (af) af.innerHTML = f.length ? f.map(function (x) { return '<span class="lv-filter-chip">' + x + '</span>'; }).join('') : '<span class="lv-ac-empty">未筛选 · 当前显示全部</span>';
+    var ld = $('#alertLoaded');
+    if (ld) ld.innerHTML = '已加载最新 <b>' + num(all.length) + '</b> / 全量 <b>' + num(total) + '</b> 条 · 计数为 MySQL 全量聚合 · 每秒刷新';
+    var bc = $('#btnAlertClear'); if (bc) bc.disabled = !f.length;
   }
 
   // ---------------------------------------------------------------- 攻击链溯源（旧版列表 + 时间线）
@@ -548,7 +651,7 @@
     var t = g.target || {};
     var notes = [
       ["GeoIP 来源", "ip-api.com 按 src_ip 实时查询；结果缓存 node1 <b>live_geo_cache.json</b>（更新 " + esc(g.updated_at || "—") + "）"],
-      ["演练源 IP", "10 个公网 IP 只通过 <b>X-Forwarded-For</b> 传入靶站（仅标日志源身份，不向外部 IP 发包）；nginx realip 写入 access.log"],
+      ["演练源 IP", "24 个公网 IP（17 个国家/地区）只通过 <b>X-Forwarded-For</b> 传入靶站（仅标日志源身份，不向外部 IP 发包）；nginx realip + Flask 信任本机代理后写入 access / login 日志"],
       ["本机 IP 位置", (t.ip ? "本机公网 IP <b>" + esc(t.ip) + "</b> " : "") + (t.city ? ("→ " + esc(t.city) + " / " + esc(t.regionName || "") + " / " + esc(t.country || "")) : "尚未取得") + " · <b>approx=true</b>（按本机出口公网 IP 的 GeoIP 估算）"],
       ["底图", "Natural Earth 1:110m via world-atlas@2 (ISC) → 离线 <b>world-map-live.js</b>；全球覆盖 · 中央经线 0° · 1000×547 viewBox"],
       ["未定位处理", "回环 / 内网 IP 不画地图、不编造归属；单列于左侧“未定位的告警源”"]
@@ -1359,6 +1462,43 @@
     document.addEventListener('ldtheme', function () { if (state.data) drawCharts(state.data); });
     if ($('#alertSearch')) $('#alertSearch').addEventListener('input', function () { if (state.data) renderAlerts(state.data); });
     if ($('#sevFilter')) $('#sevFilter').addEventListener('change', function () { if (state.data) renderAlerts(state.data); });
+    if ($('#catFilter')) $('#catFilter').addEventListener('change', function () { state.alertCat = this.value === 'all' ? null : this.value; if (state.data) renderAlerts(state.data); });
+    if ($('#btnAlertClear')) $('#btnAlertClear').addEventListener('click', function () {
+      state.alertRule = null; state.alertCat = null;
+      if ($('#alertSearch')) $('#alertSearch').value = '';
+      if ($('#sevFilter')) $('#sevFilter').value = 'all';
+      if ($('#catFilter')) $('#catFilter').value = 'all';
+      if (state.data) renderAlerts(state.data);
+    });
+    if ($('#view-alerts')) {
+      $('#view-alerts').addEventListener('click', function (e) {
+        var el = e.target && e.target.closest ? e.target.closest('[data-alert-rule],[data-alert-cat],[data-alert-src]') : null;
+        if (!el || !state.data) return;
+        var r = el.getAttribute('data-alert-rule'), c = el.getAttribute('data-alert-cat'), s = el.getAttribute('data-alert-src');
+        if (r != null) {
+          state.alertRule = state.alertRule === r ? null : r;
+          state.alertCat = null;
+          if ($('#alertSearch')) $('#alertSearch').value = '';
+          if ($('#sevFilter')) $('#sevFilter').value = 'all';
+        } else if (c != null) {
+          state.alertCat = state.alertCat === c ? null : c;
+          state.alertRule = null;
+          if ($('#alertSearch')) $('#alertSearch').value = '';
+          if ($('#sevFilter')) $('#sevFilter').value = 'all';
+        } else if (s != null) {
+          state.alertRule = null; state.alertCat = null;
+          if ($('#alertSearch')) $('#alertSearch').value = s;
+          if ($('#sevFilter')) $('#sevFilter').value = 'all';
+        }
+        if ($('#catFilter')) $('#catFilter').value = state.alertCat || 'all';
+        renderAlerts(state.data);
+      });
+      $('#view-alerts').addEventListener('keydown', function (e) {
+        if (e.key !== 'Enter' && e.key !== ' ') return;
+        var el = e.target && e.target.closest ? e.target.closest('[data-alert-rule],[data-alert-cat],[data-alert-src]') : null;
+        if (el) { e.preventDefault(); el.click(); }
+      });
+    }
     document.addEventListener('visibilitychange', function () { if (!document.hidden) load(); });
     window.addEventListener('hashchange', function () { var n = location.hash.replace('#', ''); if (n && VIEW_TITLE[n]) switchView(n); });
     document.addEventListener('keydown', function (e) {
@@ -1494,6 +1634,21 @@
     if (fbtn) fbtn.click();
     await _selftestWait(150);
     chk('详情可跳告警筛选', document.querySelector('#view-alerts.active') && $('#alertSearch').value === state.geoSelected, $('#alertSearch') ? $('#alertSearch').value : '');
+
+    var kAll = parseInt(String(($('#alertKAll') || {}).textContent || '').replace(/,/g, ''), 10) || 0;
+    chk('告警计数卡', kAll > 0 && kAll === Number(state.data.alerts.total) && $('#alertKShown') && $('#alertKShown').textContent.indexOf('—') < 0, 'total=' + kAll + ' shown=' + ($('#alertKShown') ? $('#alertKShown').textContent : ''));
+    chk('规则次数列表', document.querySelectorAll('#alertRuleCounts .lv-ac-row').length >= 2 && document.querySelectorAll('#alertCatCounts .lv-ac-row').length >= 1 && document.querySelectorAll('#alertSourceCounts .lv-ac-row').length >= 1, 'rules=' + document.querySelectorAll('#alertRuleCounts .lv-ac-row').length + ' cats=' + document.querySelectorAll('#alertCatCounts .lv-ac-row').length + ' srcs=' + document.querySelectorAll('#alertSourceCounts .lv-ac-row').length);
+    if ($('#btnAlertClear')) $('#btnAlertClear').click();
+    await _selftestWait(120);
+    var rowAll = document.querySelectorAll('#alertsBody tr').length;
+    chk('清除筛选 / 列表全量', rowAll === (state.data.recent_alerts || []).length && String($('#alertKShown').textContent).replace(/,/g, '') === String(rowAll), 'rows=' + rowAll + ' kshown=' + ($('#alertKShown') ? $('#alertKShown').textContent : ''));
+    var firstRule = document.querySelector('#alertRuleCounts [data-alert-rule]');
+    if (firstRule) firstRule.click();
+    await _selftestWait(120);
+    var rr = $('#alertRuleCounts .lv-ac-row.on');
+    chk('规则点击筛选', !!firstRule && !!state.alertRule && !!rr && document.querySelectorAll('#alertsBody tr').length <= rowAll && $('#alertActiveFilters').textContent.indexOf(state.alertRule) >= 0, state.alertRule || '');
+    if ($('#btnAlertClear')) $('#btnAlertClear').click();
+    await _selftestWait(120);
 
     var pipeNav = document.querySelector('.nav-item[data-view="pipeline"]');
     if (pipeNav) pipeNav.click();

@@ -215,4 +215,9 @@ def not_found(e):
 
 if __name__ == "__main__":
     app.logger.info("%s listening on :8000, log dir=%s", APP_NAME, LOG_DIR)
-    serve(app, host="0.0.0.0", port=8000, threads=8)
+    # Waitress 3 默认会清除不可信代理头；nginx 在本机反代并把 X-Forwarded-For
+    # 改写为演练公网源（realip + $proxy_add_x_forwarded_for）。显式信任本机代理，
+    # 否则 login.jsonl 的 ip 永远是 127.0.0.1，登录类告警无法归到地图公网源。
+    serve(app, host="0.0.0.0", port=8000, threads=8,
+          trusted_proxy="127.0.0.1", trusted_proxy_count=1,
+          trusted_proxy_headers={"x-forwarded-for"})

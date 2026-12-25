@@ -38,11 +38,11 @@ http://127.0.0.1:8765/live.html?theme=dark&api=http%3A%2F%2F192.168.88.151%3A876
 
 | 视图 | 内容 |
 |---|---|
-| **实时总览** | 5 张 KPI：**总流量**（Kafka 累计 access+login，带构成条和轮询增量）、告警总数、待复核、攻击链、阶段覆盖；60 分钟告警/真值趋势、类别环图、实时告警流、阶段分布、Top 攻击源、最新攻击链、数据来源口径 |
+| **实时总览** | 5 张 KPI：**总流量**（Kafka 累计 access+login，带构成条和轮询增量）、告警总数、待复核、攻击链、阶段覆盖；60 分钟告警/真值趋势、类别环图、实时告警流、阶段分布、Top 攻击源、**最完整攻击链**（按阶段数优先取 4 阶段链）、数据来源口径 |
 | **数据流水线** | 与旧版同款的六节点链路（业务站点 / 日志采集 / 消息队列 / 流式处理 / 双引擎判定 / 融合·存储）+ 顶部弧线与流动粒子（Flow 粒子池）+ 点击节点切换实时详情 + 最近 3 条告警 logbox + 底部三张实时指标卡；带动画开关与“脉冲 1 秒”（仅动效，不改数据） |
-| **告警中心** | MySQL `alert` 明细，支持关键字搜索、级别筛选、证据摘要 |
+| **告警中心** | 7 个计数卡（告警总数 / 筛选命中 / 待复核 / P0 严重 / P1 高危 / 成功登录 / 公网来源）+ 规则命中次数、攻击类别、来源 IP Top 8（均为 MySQL 全量聚合；点击规则/类别/来源可筛选）+ 告警明细表（关键字、类别、级别筛选；`recent_alerts` 上限 500，当前全量）|
 | **攻击链溯源** | 旧版同款：左侧「会话级攻击链」列表（`chain-item`、4 段 `stage-bars`、完整/断链 badge、置信度、底部断链率）；右侧选中链标题/置信 badge/▶回放/`chainGeo` 来源→本机 IP 距离条/`chainTimeline` 固定四阶段（缺失虚线占位、严重级、时间、摘要、规则 chip、断链原因/证据闭合计时）；支持点选链、回放逐条入场、溯源地图跳转 |
-| **溯源地图** | Natural Earth 世界地图 + 10 条公网来源弧线；**缩放**：右上 ＋/－、滚轮（以鼠标为锚点）、双击放大、**拖拽平移**、重置、**定位本机**；左下动态 **km 比例尺 / 1 cm ≈ N km**；来源地排行、未定位内网源列表；目标 = **本机 IP 位置（171.37.72.54 → 广西柳州，GeoIP 估算）** |
+| **溯源地图** | Natural Earth 世界地图 + 24 条公网来源弧线（17 个国家/地区）；**缩放**：右上 ＋/－、滚轮（以鼠标为锚点）、双击放大、**拖拽平移**、重置、**定位本机**；左下动态 **km 比例尺 / 1 cm ≈ N km**；来源地排行、未定位内网源列表；目标 = **本机 IP 位置（171.37.72.54 → 广西柳州，GeoIP 估算）** |
 | **CIC 数据基准** | 你下载的 `03_数据/CICIDS2017` 8 个官方 CSV 全量聚合：2,830,743 条流 / 557,646 攻击 / 14 标签 / 8 大类 / 8 文件 |
 | **实验对比** | 本轮 lake events 离线复算 E0–E4：测试集指标可切换（F1 / 精确率 / 召回率 / 告警量）柱状图、E0–E4 明细表、阈值/权重和 ARR；明确标注“小样本、不能当论文最终结论” |
 
@@ -52,12 +52,37 @@ http://127.0.0.1:8765/live.html?theme=dark&api=http%3A%2F%2F192.168.88.151%3A876
 `#tAccessBar/#tLoginBar` 是 access/login 占比条；`#tRate` 是相邻两次 每秒轮询之间的新增消息数。
 它包含 topic 建立以来的累计消息，不只是本轮。lake events 的快照行数（本轮 2,716）见“实验对比”的数据行。
 
+## 本轮模拟流量配比（2026-12-25 18:48 重置后）
+
+旧配比里 10 个源每个都跑 `--scenario all`（15 次失败后固定登录成功），所以 `R_BRUTE` / `R_BRUTE_SUCCESS` 数量相同（成功登录占爆破 100%）；而且旧 Flask 进程的 Waitress 清掉了 XFF，所有登录失败/成功都归到 127.0.0.1，不在公网地图上。现在 `live_feed.py` 按角色只跑一种场景：
+
+| 角色 | 源数 | 场景（sim_attacks.py） | 预期命中 |
+|---|---:|---|---|
+| 目录扫描 | 10 | `--scenario scan --count 30` | `R_SCAN_404` + `R_RECON_SENS`（RECON） |
+| 注入探测 | 6 | `--scenario sqli`（12 个 SQLi/XSS/穿越载荷） | `R_INJECT`（EXPLOIT） |
+| 爆破失败 | 6 | `--scenario brute --count 15 --no-success` | `R_BRUTE`（BRUTE），不产生 `R_BRUTE_SUCCESS` |
+| 完整链 | 2（1.1.1.1、203.119.1.1） | `--scenario all`：scan → brute → 登录成功 → sqli | 4 阶段链 + `R_BRUTE_SUCCESS`（AUTH） |
+
+首轮每源 1 次；之后循环 `normal 20s → 轮转 scan / inject / brute_fail`（不再自动成功登录），每轮后停 5s。种子轮的 `R_BRUTE_SUCCESS / R_BRUTE` = 2 / 8 = 25%；循环继续轮转 brute_fail 后，**19:05 快照为 2 / 12 = 16.7%**（占全部 75 条告警 2.7%），不再是 100%。24 个演练源覆盖 17 个国家/地区：US×4、AU×2、JP×2、CN×2、KR×2、RU、BR、ZA、DE、CH、CY、CA、PL、NL、SE、PK、HK；完整清单见 `live_feed.py` 的 `SOURCE_PROFILES`。
+
+## 自动流量做了什么（数据流 + 靶机操作）
+
+`live_feed.py` 在本机启动 `sim_attacks.py --target http://127.0.0.1:8080 --xff <演练源>`。
+
+1. **实际连接只到本机**：`--target 127.0.0.1:8080` 是宿主机 nginx，nginx 反代到 Flask `127.0.0.1:8000`；`--xff` 只设置 `X-Forwarded-For` 请求头，**不会向演练源 IP 发包**。nginx `set_real_ip_from 127.0.0.1` 用 XFF 改写 `$remote_addr`；Flask（Waitress）需显式 `trusted_proxy="127.0.0.1"`，否则 Waitress 3 默认清掉 XFF。
+2. **对靶机的具体操作**：
+   - `scan`：30 个 GET，敏感路径清单（`/.git/config`、`/.env`、`/actuator/env`、`/admin/users` 等），扫描 UA；
+   - `brute`：15 个 POST `/login`（admin + 随机错误口令）；只有 `all`（或未加 `--no-success`）才会再 POST 正确口令 `admin/admin123` 拿 `sid` cookie（`login_success`）；`--no-success` 只有 15 次失败；
+   - `sqli`：12 个 GET `/search?q=...`（SQLi）与路径穿越载荷（6 SQLi + 3 XSS + 3 穿越）；
+   - `normal`：GET 正常路径，5% 概率用 `alice/alice123` 登录（普通用户，不是攻击链）。
+3. **日志 → Kafka → Spark → MySQL → 大屏**：nginx `access.log` → `tail_to_kafka.py` → `web-access`；Flask `login.jsonl` → `tail_to_kafka.py` → `web-login`。Spark `10_to_lake` 入 HDFS，`20_detect_rules` 以 1 分钟 access 窗口 / 5 分钟 login 窗口产 `alert-events`（2 / 5 分钟 watermark，新告警有延迟）。`alerts_to_mysql.py` 写 `logdet.alert`（每批 `consumer.commit()` 记位点，重启不重放旧告警）；`live_chain_updater.py` 每 15s 重建 `attack_chain/chain_stage`（`--prune` 删除过期链）；`live_dashboard_api.py` 只读 MySQL + Kafka end offset，供 `live.html` 每秒轮询。
+
 ## 溯源地图 / 本机 IP 位置
 
 - **底图**：Natural Earth 1:110m via world-atlas@2 (ISC)，离线 `assets/world-map-live.js`（**中央经线 0°、1000×547、全球覆盖**；旧 `world-map.js` 是 110°E，会裁掉美西 9.9.9.9，现仅保留给旧页）。
 - **来源归属**：API 的 `_geo_warm_loop` 按 `alert.src_ip` 调 ip-api.com 并把结果缓存到 node1 `/export/logdet/live_geo_cache.json`。回环/内网地址不画图，单列“未定位的告警源”。
 - **目标位置（本机 IP）**：本机公网出口 `171.37.72.54`（宿主机 ip-api.com 查询结果与 node1 一致）→ 广西柳州；`approx:true` 是 IP 地理估算，不是精确机房坐标。本机内网地址为 WLAN `172.23.68.95` / VMnet8 `192.168.88.1`。
-- **演练源**：`live_feed.py` 用 10 个公网 IP 作为 X-Forwarded-For 源身份（只写日志，不向这些 IP 发包）；nginx 配了 `set_real_ip_from 127.0.0.1; real_ip_header X-Forwarded-For;`。
+- **演练源**：`live_feed.py` 用 24 个公网 IP（17 个国家/地区）作为 X-Forwarded-For 源身份（只写日志，不向这些 IP 发包）；nginx 配了 `set_real_ip_from 127.0.0.1; real_ip_header X-Forwarded-For;`，Flask 的 Waitress 也设了 `trusted_proxy="127.0.0.1"`（否则 Waitress 3 会清掉 XFF，登录日志全记成 127.0.0.1）。
 - **交互**：`[geoZoomIn]`、`[geoZoomOut]` 以视图中心缩放；滚轮以鼠标为锚点；放大后可拖拽平移；`geoReset` 回 1×；`geoLocate` 跳到本机 IP 3.2×；`geoZoomVal` 显示倍数；`geoScaleTxt/geoScaleCm` 动态比例尺；标签有简单碰撞避让。
 - **路线选中**：点地图上的弧线/源点，或右侧来源条目 → 高亮该弧线（其余变暗）→ 自动滚到“选中路线详情”：GeoIP、告警数/级别、首末时间、规则命中、关联链、本机 IP 位置，以及“在告警中心筛选该 IP”。也可从详情返回地图；默认选中第一条路线。
 
@@ -76,23 +101,23 @@ http://127.0.0.1:8765/live.html?theme=dark&api=http%3A%2F%2F192.168.88.151%3A876
 
 - 顶栏可切暗夜/明亮/纸感主题；全屏；**自动刷新**可暂停/恢复；**刷新**立即拉数。
 - **快捷键**：`1`–`7` 按侧栏顺序切视图；`R` 刷新；`F` 全屏。地址 hash 可直接打开视图（`#geo`、`#exp`…）。
-- 告警中心支持搜索与级别过滤；实验对比有指标 chip；地图支持缩放/拖拽。
-- 自测：`live.html?selftest=1` 会在页面内跑 31 项断言，把结果写进隐藏的 `#selftest-out` 与 `data-selftest`（用于 headless Edge `--dump-dom`）。
+- 告警中心支持搜索与级别/类别筛选，计数卡与规则、类别、来源分布可点击筛选；实验对比有指标 chip；地图支持缩放/拖拽。
+- 自测：`live.html?selftest=1` 会在页面内跑 35 项断言，把结果写进隐藏的 `#selftest-out` 与 `data-selftest`（用于 headless Edge `--dump-dom`）。
 
 ## 数据来源
 
 | 数据 | 来源 | 说明 |
 |---|---|---|
-| 总流量 / Kafka | end offset（web-access + web-login） | API 的 `_kafka_counts()`，8s 缓存 |
+| 总流量 / Kafka | end offset（web-access + web-login） | API 的 `_kafka_counts()`，0.9s 缓存 |
 | 告警 | MySQL `logdet.alert` | 规则引擎由 20_detect_rules 实时写入 |
 | 攻击链 | MySQL `attack_chain` / `chain_stage` | `30_chain.py` → `chains_to_mysql.py`；新告警由 `live_chain_updater.py` 每 15s 重算 |
-| 真值 | MySQL `groundtruth_event` | 本轮 self truth JSONL 116 条（RECON 60 / BRUTE 30 / EXPLOIT 24 / AUTH 2） |
+| 真值 | MySQL `groundtruth_event` | 18:48–19:05 快照 1,142 条（RECON 720 / BRUTE 240 / EXPLOIT 180 / AUTH 2），由 `live-feed-geo-*.jsonl` 中 `ts_epoch ≥ 18:48:23` 的 truth 导入 node1 `/export/logdet/groundtruth/live-reseed-20261225.jsonl` |
 | CIC 数据基准 | `03_数据/CICIDS2017` 8 个 CSV | `assets/cicids-data.js`：2,830,743 流 / 557,646 攻击；由 `tools/build_cicids_dataset.py` 生成 |
 | 实验对比 | `experiments/live_20261225/offline_result.json` | `40_offline_experiment.py` 对 lake 导出的本轮 events 离线复算；→ `web/assets/live-exp-result.json` |
-| 地图底图 | Natural Earth 1:110m | 离线 `assets/world-map.js` |
+| 地图底图 | Natural Earth 1:110m | 离线 `assets/world-map-live.js`（0° 中央经线，1000×547） |
 | 来源归属 | ip-api.com | 按 `alert.src_ip` 查；回环/内网不上图 |
 | 本机 IP 位置 | ip-api.com | 本机公网出口 `171.37.72.54` → 广西柳州，`approx:true` |
-| 演练公网源 | X-Forwarded-For | `live_feed.py` 的 10 个公网 IP 仅写日志；nginx realip 使 access.log 记该 IP |
+| 演练公网源 | X-Forwarded-For | `live_feed.py` 的 24 个公网 IP 仅写日志；nginx realip 使 access.log 记该 IP，Waitress trusted_proxy 让 login.jsonl 的 ip 同样记 XFF |
 
 `03_数据/AIT-LDS-v2.1` 尚未聚合解析，本页不显示它的数字。
 
@@ -105,7 +130,7 @@ http://127.0.0.1:8765/live.html?theme=dark&api=http%3A%2F%2F192.168.88.151%3A876
 | `web/assets/live-exp-result.json` | 实验对比页读取的结果（来自 live_20261225/offline_result.json） |
 | `deploy/scripts/live_dashboard_api.py` | node1 API :8766（overview/alerts/chains/geo/health） |
 | `deploy/scripts/live_chain_updater.py` | node1 常驻链刷新（15s） |
-| `deploy/scripts/live_feed.py` | 自动演示流量（10 个 XFF 源 + normal↔all 循环） |
+| `deploy/scripts/live_feed.py` | 自动演示流量（24 个 XFF 源：10 scan / 6 inject / 6 brute_fail / 2 all；种子后 normal → 轮转 scan/inject/brute_fail） |
 | `web/tools/build_worldmap_live.py` + `assets/world-map-live.js` | 中心经线 0° 的全球覆盖底图（1000×547） |
 | `deploy/scripts/start_live_dashboard.ps1` + 根 `start_live_dashboard.bat` | 一键启动 |
 | `deploy/scripts/chains_to_mysql.py` / `groundtruth_to_mysql.py` | 幂等导入 |
@@ -125,6 +150,7 @@ http://127.0.0.1:8765/live.html?theme=dark&api=http%3A%2F%2F192.168.88.151%3A876
 ## 已知边界
 
 - 在线告警只来自规则引擎（`model_version=0`）；模型/融合（21/22）仍需单独训练和评估。实验对比页的 E1–E4 是离线复算，不能拿本页的规则告警数量当检测效果证据。
-- 地图的演练源 IP 由 X-Forwarded-For 受控写入，10 个公网 IP 的 GeoIP 归属来自 ip-api.com；它们不是实际攻击者。目标点为本机公网出口的 GeoIP 估算（广西柳州），不是精确坐标。
-- Windows 下 `20_detect_rules` 的 `ts` 是窗口起点（access 1m / login 5m）：链重建里 login 告警时间可能早于同次攻击的 access，出现 `out_of_order`（首条链 confidence=0.77），未用真值改时间。
+- 地图的演练源 IP 由 X-Forwarded-For 受控写入，24 个公网 IP 的 GeoIP 归属来自 ip-api.com；它们不是实际攻击者。目标点为本机公网出口的 GeoIP 估算（广西柳州），不是精确坐标。
+- Windows 下 `20_detect_rules` 的 `ts` 是窗口起点（access 1m / login 5m）：链重建里 login 告警时间可能早于同次攻击的 access，出现 `out_of_order` / 缺阶段占位；链按「同源 IP、相邻告警不超过 30 分钟」自动切会话。
+- 2026-12-25 18:48 做过一次模拟告警重置：清空 `alert/attack_chain/chain_stage/groundtruth_event` 并按新配比重灌（旧表 dump 在 node1 `/export/logdet/backup_live_before_rebalance_*.sql`）。Kafka `web-access/web-login` 累计流量与离线实验快照不随重置变化。
 - 旧 `index.html` 的原型保留用于界面样式与论文截图；在线大屏请看 `live.html`。

@@ -282,7 +282,7 @@ def snapshot_overview():
 
         cur.execute("""SELECT id, alert_uid, ts, src_ip, category, rule_id, engine, severity,
                               path_template, status, confidence, model_score, evidence
-                       FROM alert ORDER BY ts DESC, id DESC LIMIT 120""")
+                       FROM alert ORDER BY ts DESC, id DESC LIMIT 500""")
         recent_alerts = [_plain_row(r) for r in cur.fetchall()]
 
         # ---- 趋势：以最新告警为锚点的 60 分钟逐分钟桶 + 真值事件数 ----
@@ -316,7 +316,7 @@ def snapshot_overview():
         # ---- 攻击链 ----
         cur.execute("""SELECT id, chain_uid, src_ip, session_key, start_ts, end_ts, duration_sec,
                               stage_count, max_stage, confidence, is_broken, is_false, label
-                       FROM attack_chain ORDER BY start_ts DESC, id DESC LIMIT 20""")
+                       FROM attack_chain ORDER BY start_ts DESC, id DESC LIMIT 200""")
         chains = cur.fetchall()
         chain_list = []
         stage_counts = {"RECON": 0, "BRUTE": 0, "AUTH": 0, "EXPLOIT": 0, "PIVOT": 0}
@@ -375,6 +375,7 @@ def snapshot_overview():
             "geo": _build_geo(sources),
             "timeline": timeline,
             "recent_alerts": recent_alerts,
+            "alerts_loaded": len(recent_alerts), "recent_limit": 500,
             "groundtruth": {"total": gt_total, "by_stage": gt_stages},
             "models": models,
             "kafka": _kafka_counts(),
@@ -406,7 +407,7 @@ def snapshot_chains():
     try:
         cur.execute("""SELECT id, chain_uid, src_ip, session_key, start_ts, end_ts, duration_sec,
                               stage_count, max_stage, confidence, is_broken, is_false, label
-                       FROM attack_chain ORDER BY start_ts DESC, id DESC LIMIT 50""")
+                       FROM attack_chain ORDER BY start_ts DESC, id DESC LIMIT 200""")
         out = []
         for c in cur.fetchall():
             cur.execute("""SELECT stage, stage_order, ts, summary, evidence, alert_id
@@ -482,7 +483,7 @@ class Handler(BaseHTTPRequestHandler):
                 pass
 
     def log_message(self, fmt, *args):
-        # 在线大屏 3 秒轮询会刷屏：只记非 200 或写 stdout 简单点
+        # 在线大屏每秒轮询会刷屏：只记非 200 或写 stdout 简单点
         pass
 
 

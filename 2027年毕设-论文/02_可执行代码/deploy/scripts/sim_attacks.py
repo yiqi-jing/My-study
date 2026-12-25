@@ -169,8 +169,8 @@ def scenario_scan(c, truth, count, jitter):
     print(f"[scan] {count} 请求完成，UA={ua[:30]}...")
 
 
-def scenario_brute(c, truth, attempts, jitter, user="admin"):
-    """登录爆破：对 /login 连续失败后成功，特征是失败计数 + 失败间隔规则性。"""
+def scenario_brute(c, truth, attempts, jitter, user="admin", success=True):
+    """登录爆破：对 /login 连续失败；success=False 时只留失败，不做成功登录。"""
     ua = UA_HYDRA
     for i in range(attempts):
         pw = "".join(random.choice(string.ascii_lowercase) for _ in range(8))
@@ -178,6 +178,9 @@ def scenario_brute(c, truth, attempts, jitter, user="admin"):
         truth.emit("BRUTE", "brute", "/login", {"status": st, "attempt": i + 1, "user": user})
         time.sleep(random.uniform(*jitter))
 
+    if not success:
+        print(f"[brute] {attempts} 次失败后未尝试成功登录（--no-success）")
+        return None
     st, sid = c.login(user, {"admin": "admin123", "alice": "alice123", "bob": "bob123"}.get(user, "x"))
     truth.emit("AUTH", "brute_success", "/login", {"status": st, "user": user})
     print(f"[brute] {attempts} 次失败后登录结果 status={st}, sid={'ok' if sid else 'none'}")
@@ -210,8 +213,10 @@ def scenario_sqli(c, truth, jitter):
     """注入探测：参数携带 SQLi/XSS/穿越载荷，返回 200 但 URL 特征明显。"""
     ua = UA_SQLMAP
     for p in SQLI_PAYLOADS + XSS_PAYLOADS + TRAVERSAL:
+        # 穿越载荷也放进 q 查询参数：直接写 .. 开头的请求行会被 nginx 400 拒绝且不应用
+        # realip（access.log 变成 127.0.0.1）；放进 query 仍命中 INJECT 正则，同时保留 XFF 源。
         if p.startswith("..") or p.startswith("/static"):
-            path = p
+            path = "/search?q=" + p
         else:
             path = "/search?" + urlencode({"q": p})
         st, _ = c.request("GET", path, headers={"User-Agent": ua})
@@ -250,6 +255,8 @@ def main():
     ap.add_argument("--jitter", type=float, nargs=2, default=(0.05, 0.25),
                     metavar=("MIN", "MAX"), help="请求间隔随机范围（秒）")
     ap.add_argument("--user", default="admin", help="brute 目标账号")
+    ap.add_argument("--no-success", action="store_true",
+                    help="brute/all：N 次失败后不做成功登录，只产生 R_BRUTE，不产生 R_BRUTE_SUCCESS/AUTH")
     ap.add_argument("--truth", default="data/groundtruth/self.jsonl")
     args = ap.parse_args()
 
@@ -274,7 +281,7 @@ def main():
     if args.scenario == "scan":
         scenario_scan(c, truth, args.count, j)
     elif args.scenario == "brute":
-        scenario_brute(c, truth, args.count, j, user=args.user)
+        scenario_brute(c, truth, args.count, j, user=args.user, success=not args.no_success)
     elif args.scenario == "unauth":
         scenario_unauth(c, truth, j)
     elif args.scenario == "sqli":
@@ -282,10 +289,10 @@ def main():
     elif args.scenario == "normal":
         scenario_normal(c, truth, args.duration, (0.3, 1.5))
     elif args.scenario == "all":
-        # 一条完整攻击链：扫描 -> 爆破 -> 登录成功 -> 越权 -> 注入
+        # 一条完整攻击链：扫描 -> 爆破 -> 登录成功（--no-success 可跳过） -> 注入
         scenario_scan(c, truth, 30, (0.05, 0.2))
         time.sleep(2)
-        scenario_brute(c, truth, 15, (0.1, 0.3))
+        scenario_brute(c, truth, 15, (0.1, 0.3), success=not args.no_success)
         time.sleep(2)
         scenario_sqli(c, truth, (0.1, 0.3))
 

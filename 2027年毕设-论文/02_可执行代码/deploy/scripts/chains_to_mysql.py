@@ -26,6 +26,8 @@ def main():
     ap.add_argument("--mysql-user", default="logdet")
     ap.add_argument("--mysql-password", default="logdet_2027")
     ap.add_argument("--mysql-database", default="logdet")
+    ap.add_argument("--prune", action="store_true",
+                    help="删除不在本次 chains 列表里的旧链（重算后 start_ts 变化会产生新 chain_uid，避免陈旧链残留）")
     args = ap.parse_args()
 
     with open(args.chains, "r", encoding="utf-8") as f:
@@ -81,6 +83,14 @@ def main():
                         (cid, s.get("stage") or "?", int(s.get("stage_order") or 0),
                          _dt(s.get("ts")), aid, s.get("summary") or "", ev))
             n_stage += 1
+    if args.prune:
+        keep = {str(c.get("chain_uid")) for c in chains if c.get("chain_uid")}
+        cur.execute("SELECT id, chain_uid FROM attack_chain")
+        stale = [int(i) for i, u in cur.fetchall() if str(u) not in keep]
+        for cid in stale:
+            cur.execute("DELETE FROM chain_stage WHERE chain_id=%s", (cid,))
+            cur.execute("DELETE FROM attack_chain WHERE id=%s", (cid,))
+        print("[prune] removed stale chains=%d" % len(stale))
     conn.commit()
     cur.close(); conn.close()
     print("[ok] chains=%d stages=%d -> MySQL" % (n_chain, n_stage))

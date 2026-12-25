@@ -66,7 +66,7 @@
     <div class="side-foot">
       <div class="row"><span>实时数据源</span><b>MySQL · logdet</b></div>
       <div class="row"><span>下载数据</span><b>CICIDS2017</b></div>
-      <div class="row"><span>刷新</span><b>3 s 轮询</b></div>
+      <div class="row"><span>刷新</span><b>每秒轮询</b></div>
       <div class="row"><span>状态</span><b id="sideState">LIVE</b></div>
     </div>
   </aside>
@@ -168,7 +168,7 @@
 
         <div class="ov-grid">
           <div class="card">
-            <div class="card-h"><h3>最新攻击链</h3><span class="sub" id="latestChainSub">attack_chain / chain_stage</span></div>
+            <div class="card-h"><h3>最完整攻击链</h3><span class="sub" id="latestChainSub">最高阶段优先 · attack_chain / chain_stage</span></div>
             <div class="card-b" id="latestChain"></div>
           </div>
           <div class="card">
@@ -261,12 +261,38 @@
 
       <!-- ================= 2. 告警中心 ================= -->
       <section class="view" id="view-alerts">
+        <div class="lv-akpis">
+          <div class="card lv-akpi"><span class="lv-akpi-l">告警总数</span><b class="lv-akpi-v" id="alertKAll">—</b><span class="lv-akpi-s" id="alertKAllS">MySQL 全量</span></div>
+          <div class="card lv-akpi"><span class="lv-akpi-l">筛选命中</span><b class="lv-akpi-v" id="alertKShown">—</b><span class="lv-akpi-s">当前列表</span></div>
+          <div class="card lv-akpi"><span class="lv-akpi-l">待复核</span><b class="lv-akpi-v" id="alertKOpen">—</b><span class="lv-akpi-s">status=open</span></div>
+          <div class="card lv-akpi"><span class="lv-akpi-l">P0 严重</span><b class="lv-akpi-v" id="alertKP0">—</b><span class="lv-akpi-s">severity=1</span></div>
+          <div class="card lv-akpi"><span class="lv-akpi-l">P1 高危</span><b class="lv-akpi-v" id="alertKP1">—</b><span class="lv-akpi-s">severity=2</span></div>
+          <div class="card lv-akpi"><span class="lv-akpi-l">成功登录</span><b class="lv-akpi-v" id="alertKAuth">—</b><span class="lv-akpi-s" id="alertKAuthS">R_BRUTE_SUCCESS</span></div>
+          <div class="card lv-akpi"><span class="lv-akpi-l">公网来源</span><b class="lv-akpi-v" id="alertKSrc">—</b><span class="lv-akpi-s" id="alertKSrcS">GeoIP 可定位</span></div>
+        </div>
+
+        <div class="lv-alert-mix">
+          <div class="card">
+            <div class="card-h"><h3>规则命中次数</h3><span class="sub">全量聚合 · 点击规则行筛选</span></div>
+            <div class="card-b" id="alertRuleCounts"></div>
+          </div>
+          <div class="card">
+            <div class="card-h"><h3>攻击类别</h3><span class="sub">全量聚合 · 点击筛选</span></div>
+            <div class="card-b" id="alertCatCounts"></div>
+          </div>
+          <div class="card">
+            <div class="card-h"><h3>来源 IP Top 8</h3><span class="sub">按告警数 · 点击筛选</span></div>
+            <div class="card-b" id="alertSourceCounts"></div>
+          </div>
+        </div>
+
         <div class="card">
           <div class="card-h">
-            <h3>告警中心</h3>
+            <h3>告警明细</h3>
             <span class="sub">logdet.alert · MySQL 实时表</span>
             <div class="right">
               <input id="alertSearch" class="lv-input" placeholder="搜索源 IP / 规则 / 类别">
+              <select id="catFilter" class="lv-input lv-select"><option value="all">全部类别</option></select>
               <select id="sevFilter" class="lv-input lv-select">
                 <option value="all">全部级别</option>
                 <option value="1">P0 / 严重</option>
@@ -276,6 +302,12 @@
               </select>
             </div>
           </div>
+          <div class="lv-alert-bar">
+            <span id="alertResultCount" class="lv-alert-count">—</span>
+            <span id="alertActiveFilters"></span>
+            <button class="btn ghost" id="btnAlertClear" type="button">清除筛选</button>
+            <span class="lv-alert-loaded" id="alertLoaded"></span>
+          </div>
           <div class="card-b tight lv-tbl-wrap">
             <table class="tbl lv-tbl">
               <thead><tr>
@@ -284,7 +316,7 @@
               </tr></thead>
               <tbody id="alertsBody"></tbody>
             </table>
-            <div id="alertsEmpty" class="lv-empty" style="display:none">没有符合筛选条件的告警</div>
+            <div id="alertsEmpty" class="lv-empty" style="display:none">没有符合筛选条件的告警 — 可点「清除筛选」查看全部</div>
           </div>
         </div>
       </section>

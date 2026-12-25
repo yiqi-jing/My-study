@@ -91,7 +91,7 @@ def main():
                 with open(os.path.join(args.outdir, "chain_summary.json"), "w", encoding="utf-8") as f:
                     json.dump(summ, f, ensure_ascii=False, indent=2)
                 r = subprocess.run([sys.executable, os.path.join(HERE, "chains_to_mysql.py"),
-                                    "--chains", out_json], stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+                                    "--chains", out_json, "--prune"], stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
                                    text=True, timeout=60)
                 print("[chain-live] alerts=%d chains=%d mysql_rc=%d %s" % (
                     len(alerts), len(chains), r.returncode, (r.stdout or "").strip()[-200:]), flush=True)

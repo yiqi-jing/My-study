@@ -208,7 +208,7 @@ try {
         $feedProcs = Get-HostProc 'live_feed.py'
         if ($feedProcs.Count -lt 1) {
             Start-Process -FilePath $hostVenv -ArgumentList @((Join-Path $here 'live_feed.py')) -WorkingDirectory $deploy -WindowStyle Hidden -RedirectStandardOutput (Join-Path $hostLogs 'live_feed.out.log') -RedirectStandardError (Join-Path $hostLogs 'live_feed.err.log') | Out-Null
-            Write-Ok '自动演示流量已启动（先 10 个公网源 IP 种子 all，再 normal ↔ all 循环）'
+            Write-Ok '自动演示流量已启动（24 个公网源 IP：scan/inject/brute_fail/all 分角色种子，之后 normal+轮转循环）'
         } else { Write-Ok '自动演示流量已在运行（live_feed.py）' }
     }
 
@@ -222,7 +222,7 @@ try {
         $ov = Invoke-RestMethod -Uri ($apiBase + '/api/live/overview') -TimeoutSec 10
         Write-Host ('  当前真实数据: 告警 ' + $ov.alerts.total + ' · 攻击链 ' + $ov.chains.total + ' · 真值 ' + $ov.groundtruth.total + ' · Kafka ' + $ov.kafka.total) -ForegroundColor DarkGray
     } catch { }
-    Write-Host '  说明: 新告警先经 Spark 2 分钟 watermark 才落 Kafka→MySQL；打开大屏后每 3 秒自动刷新。' -ForegroundColor DarkGray
+    Write-Host '  说明: 新告警先经 Spark 2 分钟 watermark 才落 Kafka→MySQL；打开大屏后每秒自动刷新。' -ForegroundColor DarkGray
     Write-Host '  关闭本窗口不影响后台服务；想停掉流量可结束 python 的 live_feed.py 进程。' -ForegroundColor DarkGray
     Write-Host '================================================================' -ForegroundColor Cyan
     if (-not $NoBrowser) { Start-Process $dashboardUrl | Out-Null }
