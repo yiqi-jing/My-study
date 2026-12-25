@@ -1,7 +1,8 @@
 # My-study
 
-> 个人课程作业、实验代码与练习项目的统一仓库：按「**开发语言 → 课程 / 项目**」组织。
-> 作者：惠军凯 · GitHub：[@yiqi-jing](https://github.com/yiqi-jing)
+> 本科课程上机实验与自我学习代码仓库：C/C++、Python 数据分析、机器学习、深度学习、机器视觉、Spark 与 Hadoop、Java、R、SQL、密码学、LeetCode。
+>
+> 按「**开发语言 → 课程 / 项目**」组织 · 作者：惠军凯 · GitHub：[@yiqi-jing](https://github.com/yiqi-jing)
 
 ## 仓库速览
 
