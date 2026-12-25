@@ -13,7 +13,7 @@
 
 ## 项目自身的说明
 
-- Hadoop 实训：[../10-Hadoop实训/README.md](../10-Hadoop实训/README.md)
+- Hadoop 实训：[../04-Java/02-Hadoop实训/README.md](../04-Java/02-Hadoop实训/README.md)
 - 在线教育 Spark 项目：`03-Python/06-Spark大数据/大数据2303 23490329 惠军凯/Online_Edu_Spark/README.md`
 - 广西文旅 Spark 项目：`03-Python/06-Spark大数据/GuangXI/README.md`
 - 中国经济发展数据分析：`03-Python/02-数据可视化/23490329 惠军凯 实训（最新）/README.md` 与 `分析报告.md`

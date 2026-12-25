@@ -8,7 +8,7 @@
 - 主分支 `main`，远端 `origin`；最近一次结构整理：2026-12-25
 - 约 **1.14 万个文件 / 418 MB**，最大单文件 **44.9 MB**（MNIST 训练集）
 - 主要语言：Python、C / C++、Java、R、SQL、HTML / JavaScript、ArkTS
-- 仓库入口：`01-C语言` → `10-Hadoop实训` 按课程浏览；`assets` 存数据 / 模型 / 图片；
+- 仓库入口：按 `01-C语言` → `09-工具与环境` 的编号目录浏览；Hadoop 实训归在 `04-Java/02-Hadoop实训`；`assets` 存数据 / 模型 / 图片；
   `docs` 放环境、Git 与迁移说明
 
 ## 课程地图
@@ -23,7 +23,7 @@
 | 深度学习 | [`03-Python/04-深度学习`](<03-Python/04-深度学习>) | PyTorch CNN 手写数字识别、迁移学习、OpenVINO NPU、GAN（按日期归档） |
 | 机器视觉 | [`03-Python/05-机器视觉`](<03-Python/05-机器视觉>) | OpenCV 图像处理、相机标定、图像拼接、边缘检测、Harris 角点；car_number 车牌识别 |
 | Spark 大数据 | [`03-Python/06-Spark大数据`](<03-Python/06-Spark大数据>) | Spark SQL 笔记 + 两个完整项目（见下）+ 课程 PPT |
-| Hadoop 大数据 | [`10-Hadoop实训`](<10-Hadoop实训>) | 《Hadoop 大数据技术》实训：HDFS 数据管理 → MapReduce 数据清洗 → Hive 电商数据分析 → FineBI 可视化（附实训报告与 SQL） |
+| Hadoop 大数据（Java） | [`04-Java/02-Hadoop实训`](<04-Java/02-Hadoop实训>) | 《Hadoop 大数据技术》实训（Java / Maven 工程）：HDFS 数据管理 → MapReduce 数据清洗 → Hive 电商数据分析 → FineBI 可视化（附实训报告与 SQL） |
 | 消费者调研（24 级） | [`03-Python/08-消费者调研24级`](<03-Python/08-消费者调研24级>) | 草本洗发水问卷清洗、情感分析、回归 / 决策树 / 朴素贝叶斯建模 |
 | Java 基础 | [`04-Java/01-Java基础/hello`](<04-Java/01-Java基础/hello>) | Java 入门项目（`src` / `bin`） |
 | R 语言 | [`05-R语言`](<05-R语言>) | 按日期归档的课堂练习、作业、课堂笔记与期末复习 |
@@ -39,7 +39,7 @@
 - **中国经济发展数据分析与可视化** — `03-Python/02-数据可视化/23490329 惠军凯 实训（最新）`：基于国家统计局年度数据，统计 + 机器学习 + 10 张图表 + 报告。
 - **草本洗发水消费者调研** — `03-Python/08-消费者调研24级`：问卷数据清洗 → 情感分析 → 三套模型对比。
 - **加密解密示例程序** — `08-密码学/02-cryptoframework-demo`：Python / Java / JavaScript / ArkTS 四语言的 AES、RSA、SM2/SM3/SM4/SM9 等示例。
-- **Hadoop 电商数据清洗与分析** — `10-Hadoop实训`：HDFS 原始数据管理 → MapReduce 数据清洗（DataCleaning）→ Hive `E_commerce` 11 张分析表 → FineBI 大屏，附原始实训报告与 SQL（环境检查见 docs）。
+- **Hadoop 电商数据清洗与分析** — `04-Java/02-Hadoop实训`：HDFS 原始数据管理 → MapReduce 数据清洗（DataCleaning）→ Hive `E_commerce` 11 张分析表 → FineBI 大屏，附原始实训报告与 SQL（环境检查见 docs）。
 - **LeetCode C 题解** — `01-C语言/03-LeetCode`：带 `@lc` 头，可直接在 VS Code 力扣扩展里 Test / Submit。
 
 ## 数据与资源
@@ -82,7 +82,7 @@ cd My-study
 
 ## 已知事项
 
-- 10-Hadoop实训 依赖 VM 集群 node1–node3（HDFS:9000、Hive:10000）；原 `retail_data.csv` 未随目录提供，现 HDFS 已建 `/user/retail/raw_data`、`/user/retail/analysis`。宿主环境：JDK 8 + Maven 3.9.16，详见 docs。
+- 04-Java/02-Hadoop实训 依赖 VM 集群 node1–node3（HDFS:9000、Hive:10000）；原 `retail_data.csv` 未随目录提供，现 HDFS 已建 `/user/retail/raw_data`、`/user/retail/analysis`。宿主环境：JDK 8 + Maven 3.9.16，详见 docs。
 
 - `03-Python/05-机器视觉/No3/棋盘识别矫正.py` 需要的 `data/distort_images/*.bmp` 在仓库里缺失，只有标定结果图。
 - Java 目前是 JDK 8；RSA / GAN / OpenVINO 相关代码依赖本机 GPU / NPU 与驱动。

@@ -35,4 +35,4 @@ mvn -B -DskipTests package
 
 宿主机当前环境：JDK 8 + Maven 3.9.16；已实测能编译并连 `hdfs://node1:9000`。
 HDFS/Hive 服务在三台 VM（node1/2/3）；详细检查、端口与注意项见
-[../docs/Hadoop运行环境检查.md](../docs/Hadoop运行环境检查.md)。
+[Hadoop运行环境检查.md](../../docs/Hadoop运行环境检查.md)。
