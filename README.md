@@ -1,14 +1,15 @@
 # My-study
 
 > 个人课程作业、实验代码与练习项目的统一仓库：按「**开发语言 → 课程 / 项目**」组织。
-> 作者：惠军凯（学号 23490329） · GitHub：[@yiqi-jing](https://github.com/yiqi-jing)
+> 作者：惠军凯 · GitHub：[@yiqi-jing](https://github.com/yiqi-jing)
 
 ## 仓库速览
 
 - 主分支 `main`，远端 `origin`；最近一次结构整理：2026-12-25
 - 约 **1.14 万个文件 / 418 MB**，最大单文件 **44.9 MB**（MNIST 训练集）
 - 主要语言：Python、C / C++、Java、R、SQL、HTML / JavaScript、ArkTS
-- 仓库入口：按 `01-C语言` → `09-工具与环境` 的编号目录浏览；Hadoop 实训归在 `04-Java/02-Hadoop实训`；`assets` 存数据 / 模型 / 图片；
+- 仓库入口：按 `01-C语言` → `09-工具与环境` 的编号目录浏览；
+  `assets` 存数据 / 模型 / 图片；
   `docs` 放环境、Git 与迁移说明
 
 ## 课程地图
