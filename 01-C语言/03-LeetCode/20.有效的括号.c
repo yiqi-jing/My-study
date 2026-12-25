@@ -21,5 +21,17 @@ bool isValid(char* s) {
         return false;
     }
     int stk[n + 1], top= 0;
+    for (int i = 0; i < n; i++){
+        char ch = pairs(s[i]);
+        if(ch){
+            if(top == 0 || stk[top - 1] != ch){
+                return false;
+            }
+            top--;
+        } else {
+            stk[top++] = s[i];
+        }
+    }
+    return top == 0;
 }
 // @lc code=end
