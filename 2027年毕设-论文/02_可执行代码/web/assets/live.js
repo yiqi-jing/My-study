@@ -30,6 +30,7 @@
   var STAGE_COLOR = { RECON: 'cyan', BRUTE: 'amber', AUTH: 'violet', EXPLOIT: 'red', PIVOT: 'green' };
   var CAT_CN = { scan: '扫描探测', brute: '口令爆破', auth: '账户失陷', inject: '注入攻击', unauth: '越权访问', anomaly: '模型异常', pivot: '横向移动', exfil: '数据外传', bot: '僵尸网络' };
   var CAT_COLOR = { scan: 'cyan', brute: 'amber', auth: 'violet', inject: 'red', unauth: 'green', anomaly: 'blue', pivot: 'green', exfil: 'amber', bot: 'slate' };
+  var CAT_ORDER = ['scan', 'brute', 'auth', 'inject', 'unauth', 'pivot', 'exfil', 'anomaly', 'bot'];
   var ENG_CN = { rule: '规则', model: '模型', fused: '融合' };
   var VIEW_TITLE = { overview: '实时总览', geo: '溯源地图', alerts: '告警中心', chains: '攻击链溯源', dataset: 'CIC 数据基准', pipeline: '数据流水线', exp: '实验对比' };
   var VIEW_SUB = { overview: 'MySQL 在线 · 每秒自动刷新', geo: 'GeoIP 归属 · 滚轮缩放 / 拖拽平移', alerts: 'logdet.alert · 告警明细', chains: 'attack_chain / chain_stage', dataset: '下载数据 · CICIDS2017 全量聚合', pipeline: '靶站 → Kafka → Spark → MySQL → 本屏', exp: '本轮数据离线复算 · 5 组配置 · 测试集指标' };
@@ -53,6 +54,17 @@
   function hm(ts) { return String(ts || '').slice(11, 16); }
   function stageName(s) { return STAGE_CN[s] || s || '—'; }
   function catName(c) { return CAT_CN[c] || c || '—'; }
+  function catRank(k) { var i = CAT_ORDER.indexOf(k); return i < 0 ? 99 : i; }
+  function _sortCats(list) {
+    return (list || []).slice().sort(function (a, b) {
+      return (Number(b.n) - Number(a.n)) || (catRank(a.key) - catRank(b.key)) || String(a.key).localeCompare(String(b.key));
+    });
+  }
+  function _sortRules(list) {
+    return (list || []).slice().sort(function (a, b) {
+      return (Number(b.n) - Number(a.n)) || String(a.key).localeCompare(String(b.key));
+    });
+  }
   function pal() {
     try { if (window.LDTheme && typeof window.LDTheme.palette === 'function') return window.LDTheme.palette(); } catch (e) {}
     return { cyan: '#22d3ee', violet: '#a78bfa', amber: '#fbbf24', red: '#f87171', green: '#34d399', blue: '#60a5fa', slate: '#64748b' };
@@ -146,30 +158,35 @@
     if (sp) window.LDChart.spark(sp, { data: (tl.alerts || []).slice(-24), color: p.cyan, height: 30 });
     if ($('#trendSub')) $('#trendSub').textContent = '逐分钟 · 锚点 ' + (tl.anchor || '—') + ' 前 60 分钟';
 
-    var cats = (d.alerts && d.alerts.by_category) || [];
+    var cats = _sortCats((d.alerts && d.alerts.by_category) || []);
     var donut = $('#catDonut'), leg = $('#catLegend');
     if (donut) {
       if (!cats.length) {
         donut.innerHTML = '';
-        if (leg) leg.innerHTML = '<div class="lv-empty">暂无告警</div>';
+        donut.removeAttribute('data-sig');
+        if (leg) { leg.innerHTML = '<div class="lv-empty">暂无告警</div>'; leg.removeAttribute('data-sig'); }
       } else {
-        var items = cats.map(function (c) {
-          return { value: c.n, color: p[CAT_COLOR[c.key] || 'blue'] };
-        });
-        window.LDChart.donut(donut, {
-          size: 186,
-          items: items,
-          center: { value: num(d.alerts.total), label: '告警（条）' }
-        });
-        if (leg) {
+        var colors = cats.map(function (c) { return p[CAT_COLOR[c.key] || 'blue']; });
+        // 数据/颜色都没变时不重建 donut 与图例；并列类别按 CAT_ORDER 稳定排序（避免 1s 轮询时扇区互换）
+        var sig = cats.map(function (c) { return c.key + ':' + c.n; }).join('|') + '#' + Number(d.alerts.total || 0) + '#' + colors.join(',');
+        if (donut.getAttribute('data-sig') !== sig) {
+          window.LDChart.donut(donut, {
+            size: 186,
+            items: cats.map(function (c, i) { return { value: c.n, color: colors[i] }; }),
+            center: { value: num(d.alerts.total), label: '告警（条）' }
+          });
+          donut.setAttribute('data-sig', sig);
+        }
+        if (leg && leg.getAttribute('data-sig') !== sig) {
           var total = d.alerts.total || 1;
           leg.innerHTML = cats.map(function (c) {
             var color = p[CAT_COLOR[c.key] || 'blue'];
             var pct = Math.round(100 * c.n / total);
-            return '<div class="lv-legend-row">' +
+            return '<div class="lv-legend-row" data-cat="' + esc(c.key) + '">' +
               '<span class="name"><i style="background:' + color + '"></i>' + esc(catName(c.key)) + '</span>' +
               '<span class="n">' + num(c.n) + '</span><span class="p">' + pct + '%</span></div>';
           }).join('');
+          leg.setAttribute('data-sig', sig);
         }
       }
     }
@@ -304,7 +321,7 @@
     var srcS = $('#alertKSrcS');
     if (srcS) srcS.textContent = items.length ? (Object.keys(cc).length + ' 个国家/地区 · GeoIP') : 'GeoIP 可定位';
 
-    var rcats = a.by_category || [];
+    var rcats = _sortCats(a.by_category || []);
     var catSel = $('#catFilter');
     if (catSel) {
       var sig = rcats.map(function (x) { return x.key; }).join(',');
@@ -316,7 +333,7 @@
       catSel.value = state.alertCat || 'all';
     }
 
-    var rules = (a.by_rule || []).slice().sort(function (x, y) { return y.n - x.n; });
+    var rules = _sortRules(a.by_rule || []);
     var rmax = rules.length ? rules[0].n : 0;
     var rbox = $('#alertRuleCounts');
     if (rbox) {
@@ -326,7 +343,7 @@
       }).join('') : '<div class="lv-ac-empty">暂无告警</div>';
     }
 
-    var cats = rcats.slice().sort(function (x, y) { return y.n - x.n; });
+    var cats = rcats;
     var cmax = cats.length ? cats[0].n : 0;
     var cbox = $('#alertCatCounts');
     if (cbox) {
@@ -1636,6 +1653,9 @@
     for (var w = 0; w < 40 && !(state.data && state.exp); w++) await _selftestWait(200);
     chk('KPI 数据加载', !!(state.data && state.data.alerts && state.data.kafka), state.data ? ('alerts=' + state.data.alerts.total + ' kafka=' + state.data.kafka.total) : 'no data');
     chk('总流量显示', $('#tTotal') && $('#tTotal').textContent.indexOf('—') < 0, $('#tTotal') ? $('#tTotal').textContent : '');
+    var tieA = _sortCats([{ key: 'auth', n: 5 }, { key: 'brute', n: 5 }]).map(function (x) { return x.key; }).join(',');
+    var tieB = _sortCats([{ key: 'brute', n: 5 }, { key: 'auth', n: 5 }]).map(function (x) { return x.key; }).join(',');
+    chk('饼图并列顺序稳定', tieA === tieB && tieA === 'brute,auth', tieA + ' / ' + tieB);
     chk('实验对比数据', !!state.exp && $('#expBody') && $('#expBody').querySelectorAll('tr').length === 5, $('#expBody') ? $('#expBody').querySelectorAll('tr').length + ' rows' : '');
     var navOrder = Array.prototype.map.call(document.querySelectorAll('.nav-item[data-view]'), function (x) { return x.getAttribute('data-view'); }).join(',');
     chk('侧栏顺序', navOrder === 'overview,pipeline,alerts,chains,geo,dataset,exp', navOrder);

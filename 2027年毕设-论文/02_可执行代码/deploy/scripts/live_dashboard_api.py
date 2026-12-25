@@ -267,15 +267,15 @@ def snapshot_overview():
         cur.execute("SELECT COUNT(*) AS n FROM alert WHERE status = %s", ("open",))
         open_n = int(cur.fetchone()["n"])
 
-        cur.execute("SELECT engine, COUNT(*) AS n FROM alert GROUP BY engine ORDER BY n DESC")
+        cur.execute("SELECT engine, COUNT(*) AS n FROM alert GROUP BY engine ORDER BY n DESC, engine ASC")
         by_engine = {str(r["engine"]): int(r["n"]) for r in cur.fetchall()}
-        cur.execute("SELECT category, COUNT(*) AS n FROM alert GROUP BY category ORDER BY n DESC")
+        cur.execute("SELECT category, COUNT(*) AS n FROM alert GROUP BY category ORDER BY n DESC, category ASC")
         by_category = [{"key": str(r["category"]), "n": int(r["n"])} for r in cur.fetchall()]
         cur.execute("SELECT severity, COUNT(*) AS n FROM alert GROUP BY severity ORDER BY severity")
         by_severity = [{"key": _num(r["severity"]), "n": int(r["n"])} for r in cur.fetchall()]
-        cur.execute("SELECT status, COUNT(*) AS n FROM alert GROUP BY status ORDER BY n DESC")
+        cur.execute("SELECT status, COUNT(*) AS n FROM alert GROUP BY status ORDER BY n DESC, status ASC")
         by_status = [{"key": str(r["status"]), "n": int(r["n"])} for r in cur.fetchall()]
-        cur.execute("SELECT rule_id, COUNT(*) AS n FROM alert GROUP BY rule_id ORDER BY n DESC")
+        cur.execute("SELECT rule_id, COUNT(*) AS n FROM alert GROUP BY rule_id ORDER BY n DESC, rule_id ASC")
         by_rule = [{"key": str(r["rule_id"]), "n": int(r["n"])} for r in cur.fetchall()]
 
         sources = _source_counts()
@@ -344,7 +344,7 @@ def snapshot_overview():
         # ---- 真值 / 模型版本 ----
         cur.execute("SELECT COUNT(*) AS n FROM groundtruth_event")
         gt_total = int(cur.fetchone()["n"])
-        cur.execute("SELECT stage, COUNT(*) AS n FROM groundtruth_event GROUP BY stage ORDER BY n DESC")
+        cur.execute("SELECT stage, COUNT(*) AS n FROM groundtruth_event GROUP BY stage ORDER BY n DESC, stage ASC")
         gt_stages = [{"key": str(r["stage"]), "n": int(r["n"])} for r in cur.fetchall()]
         cur.execute("""SELECT model_name, version, algorithm, n_samples, metrics,
                               artifact_path, is_active, created_at

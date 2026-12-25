@@ -116,7 +116,7 @@ http://127.0.0.1:8765/live.html?theme=dark&api=http%3A%2F%2F192.168.88.151%3A876
 - **快捷键**：`1`–`7` 按侧栏顺序切视图；`R` 刷新；`F` 全屏。地址 hash 可直接打开视图（`#geo`、`#exp`…）。
 - 告警中心支持搜索与级别/类别筛选，计数卡与规则、类别、来源分布可点击筛选；实验对比有指标 chip；地图支持缩放/拖拽。
 - 攻击链视图用 flex 精确填满可用高度：`#view-chains` 外层不滚，`#chainList` 不再自己滚；只有左侧 `.card-b` 一个滚动条（1680/1850 宽实测）。
-- 自测：`live.html?selftest=1` 会在页面内跑 37 项断言，把结果写进隐藏的 `#selftest-out` 与 `data-selftest`（用于 headless Edge `--dump-dom`）。
+- 自测：`live.html?selftest=1` 会在页面内跑 38 项断言，把结果写进隐藏的 `#selftest-out` 与 `data-selftest`（用于 headless Edge `--dump-dom`）。
 
 ## 数据来源
 
@@ -172,3 +172,5 @@ http://127.0.0.1:8765/live.html?theme=dark&api=http%3A%2F%2F192.168.88.151%3A876
 - 2026-12-25 18:48 做过一次模拟告警重置：清空 `alert/attack_chain/chain_stage/groundtruth_event` 并按新配比重灌（旧表 dump 在 node1 `/export/logdet/backup_live_before_rebalance_*.sql`）。Kafka `web-access/web-login` 累计流量与离线实验快照不随重置变化。
 - 旧 `index.html` 的原型保留用于界面样式与论文截图；在线大屏请看 `live.html`。
 - 脉冲 `live_burst.py` 不写 `groundtruth_event`（只是压力动作），因此真值快照仍是 seed/循环中 sim_attacks 的 JSONL；它也不做登录成功，不会抬升 `R_BRUTE_SUCCESS`。
+
+- 实时总览的告警类别环图：按数量降序，数量并列时按固定 `CAT_ORDER`（scan → brute → auth → inject → unauth → pivot → exfil → anomaly → bot）稳定排序；donut/图例带 `data-sig`，数据与配色不变时不重建，避免每秒轮询时扇区互换跳动。API 的 `by_category`/`by_rule`/`by_status`/`by_engine`/`by_stage` 也都补了 `ORDER BY n DESC, key ASC` tie-break。
