@@ -1,6 +1,6 @@
 /* LogDet · 实时大屏（live.html）
- * 数据源：GET {API}/api/live/overview（node1 读 MySQL / Kafka），3 秒轮询。
- * 数据来自 GET /api/live/overview（每 3 秒轮询）；实验对比来自 assets/live-exp-result.json。
+ * 数据源：GET {API}/api/live/overview（node1 读 MySQL / Kafka），每秒轮询。
+ * 数据来自 GET /api/live/overview（每 每秒轮询）；实验对比来自 assets/live-exp-result.json。
  */
 (function () {
   'use strict';
@@ -32,7 +32,7 @@
   var CAT_COLOR = { scan: 'cyan', brute: 'amber', auth: 'violet', inject: 'red', unauth: 'green', anomaly: 'blue', pivot: 'green', exfil: 'amber', bot: 'slate' };
   var ENG_CN = { rule: '规则', model: '模型', fused: '融合' };
   var VIEW_TITLE = { overview: '实时总览', geo: '溯源地图', alerts: '告警中心', chains: '攻击链溯源', dataset: 'CIC 数据基准', pipeline: '数据流水线', exp: '实验对比' };
-  var VIEW_SUB = { overview: 'MySQL 在线 · 每 3 秒自动刷新', geo: 'GeoIP 归属 · 滚轮缩放 / 拖拽平移', alerts: 'logdet.alert · 告警明细', chains: 'attack_chain / chain_stage', dataset: '下载数据 · CICIDS2017 全量聚合', pipeline: '靶站 → Kafka → Spark → MySQL → 本屏', exp: '本轮数据离线复算 · 5 组配置 · 测试集指标' };
+  var VIEW_SUB = { overview: 'MySQL 在线 · 每秒自动刷新', geo: 'GeoIP 归属 · 滚轮缩放 / 拖拽平移', alerts: 'logdet.alert · 告警明细', chains: 'attack_chain / chain_stage', dataset: '下载数据 · CICIDS2017 全量聚合', pipeline: '靶站 → Kafka → Spark → MySQL → 本屏', exp: '本轮数据离线复算 · 5 组配置 · 测试集指标' };
 
   var state = { data: null, view: 'overview', loading: false, lastError: '', lastOK: 0, knownAlertIds: {}, geoBuilt: false, geoView: { k: 1, x: 0, y: 0 }, geoDrag: null, geoBound: false, geoTargetPoint: null, geoSelected: null, selChain: null, exp: null, expMetric: 'f1', prevTraffic: null, trafficDelta: 0, auto: true, pipeNode: 'site', flowOn: true };
 
@@ -245,10 +245,10 @@
       ['真值事件', 'MySQL <b>groundtruth_event</b> · <b>' + num(d.groundtruth.total) + '</b> 条（self truth JSONL）'],
       ['Kafka 接入', 'web-access <b>' + num(k.access) + '</b> + web-login <b>' + num(k.login) + '</b> = <b>' + num(k.total) + '</b> 条'],
       ['下载数据', cic ? ('CICIDS2017 · <b>' + num(cic.meta.rows) + '</b> 条流 / <b>' + cic.meta.fileCount + '</b> 个官方 CSV') : 'CICIDS2017 数据未加载'],
-      ['刷新', '每 3 秒 GET /api/live/overview']
+      ['刷新', '每秒 GET /api/live/overview']
     ];
     box.innerHTML = rows.map(function (r) { return kvRow(r[0], r[1]); }).join('') +
-      '<div class="lv-note">页面每 3 秒轮询 /api/live/overview；节点数据来自 MySQL，Kafka 数字来自 end offset。若数字为零，说明链路还没有新数据。</div>';
+      '<div class="lv-note">页面每 每秒轮询 /api/live/overview；节点数据来自 MySQL，Kafka 数字来自 end offset。若数字为零，说明链路还没有新数据。</div>';
   }
 
   // ---------------------------------------------------------------- 告警中心
@@ -1019,7 +1019,7 @@
     var k = d.kafka || {}, a = d.alerts || {}, c = d.chains || {}, sc = c.stage_counts || {};
     var rateRaw = null;
     if (k.rate_per_sec != null) rateRaw = Number(k.rate_per_sec);
-    else if (state.trafficDelta != null) rateRaw = Number(state.trafficDelta) / 3;
+    else if (state.trafficDelta != null) rateRaw = Number(state.trafficDelta);
     var rate = rateRaw == null ? null : Math.max(0, Math.round(rateRaw));
     var ds = (state.exp && state.exp.dataset) || {};
     var stageRows = 0; STAGES.forEach(function (s) { stageRows += (sc[s] || 0); });
@@ -1376,7 +1376,7 @@
       var pad = function (x) { return String(x).padStart(2, '0'); };
       $('#clock').textContent = pad(d.getHours()) + ':' + pad(d.getMinutes()) + ':' + pad(d.getSeconds());
     }, 1000);
-    setInterval(function () { if (!document.hidden && state.auto) load(); }, 3000);
+    setInterval(function () { if (!document.hidden && state.auto) load(); }, 1000);
     window.addEventListener('resize', function () {
       if (state.data) setTimeout(function () { drawCharts(state.data); }, 160);
       if (state.view === 'pipeline') setTimeout(function () { Flow.layout(); }, 160);

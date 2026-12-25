@@ -49,7 +49,7 @@ http://127.0.0.1:8765/live.html?theme=dark&api=http%3A%2F%2F192.168.88.151%3A876
 ### 总流量口径
 
 `总流量 = Kafka web-access + web-login 的 end offset 合计`（页面上的 `Kafka` 标签即来源）。
-`#tAccessBar/#tLoginBar` 是 access/login 占比条；`#tRate` 是相邻两次 3 秒轮询之间的新增消息数。
+`#tAccessBar/#tLoginBar` 是 access/login 占比条；`#tRate` 是相邻两次 每秒轮询之间的新增消息数。
 它包含 topic 建立以来的累计消息，不只是本轮。lake events 的快照行数（本轮 2,716）见“实验对比”的数据行。
 
 ## 溯源地图 / 本机 IP 位置

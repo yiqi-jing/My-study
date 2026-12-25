@@ -87,7 +87,7 @@ def _num(v):
 
 def _kafka_counts():
     now = time.time()
-    if _kafka_cache["value"] is not None and now - _kafka_cache["t"] < 8:
+    if _kafka_cache["value"] is not None and now - _kafka_cache["t"] < 0.9:
         return _kafka_cache["value"]
     out = {"ok": False, "access": 0, "login": 0, "alert_events": 0, "total": 0}
     if KafkaConsumer is None:
