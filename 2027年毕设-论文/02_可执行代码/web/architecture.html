@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#070b12">
+<title>LogDet · 系统搭建可视化</title>
+<link rel="stylesheet" href="assets/style.css">
+<link rel="stylesheet" href="assets/arch.css">
+<link rel="stylesheet" href="assets/theme.css">
+</head>
+<body>
+
+<div class="app" style="grid-template-columns:1fr">
+
+  <main class="main">
+
+    <header class="arch-top">
+      <div>
+        <div class="arch-title">系统搭建可视化</div>
+        <div class="arch-sub">面向 Web 访问日志的双引擎异常检测与攻击链溯源系统 · 架构 / 部署 / 数据流 / 路线 / 技术栈</div>
+      </div>
+      <nav class="tabs">
+        <span class="tab on" data-view="arch">架构分层</span>
+        <span class="tab" data-view="topo">部署拓扑</span>
+        <span class="tab" data-view="flow">端到端数据流</span>
+        <span class="tab" data-view="roadmap">搭建路线</span>
+        <span class="tab" data-view="stack">技术栈</span>
+        <a class="tab" href="index.html" style="text-decoration:none" title="查看系统运行界面">运行界面 ↗</a>
+        <div class="theme-sw" id="themeSw" style="margin-left:8px"></div>
+      </nav>
+    </header>
+
+    <div class="arch-stats" id="archStats"></div>
+
+    <div class="arch-view on" id="view-arch"></div>
+    <div class="arch-view" id="view-topo"></div>
+    <div class="arch-view" id="view-flow"></div>
+    <div class="arch-view" id="view-roadmap"></div>
+    <div class="arch-view" id="view-stack"></div>
+
+  </main>
+</div>
+
+<!-- 组件详情抽屉 -->
+<aside class="arch-drawer" id="adDrawer">
+  <div class="ad-h">
+    <div>
+      <h3 id="adTitle">组件</h3>
+      <div class="sub" id="adSub">—</div>
+    </div>
+    <div class="x" id="adClose">✕</div>
+  </div>
+  <div class="ad-b" id="adBody"></div>
+</aside>
+
+<script src="assets/theme.js"></script>
+<script src="assets/sim.js"></script>
+<script src="assets/arch.js"></script>
+</body>
+</html>

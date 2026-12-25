@@ -1,0 +1,58 @@
+# ============================================================================
+#  Filebeat：容器内日志 -> Kafka
+#  两个输入分别对应两条主题，字段 log_type 决定路由目标：
+#     access -> web-access   （nginx combined 原始行，Spark 侧正则解析）
+#     login  -> web-login    （JSONL，直接 ndjson 展开）
+# ============================================================================
+
+filebeat.inputs:
+
+  - type: filestream
+    id: nginx-access
+    enabled: true
+    paths:
+      - /var/log/web/nginx/access.log
+    fields:
+      log_type: access
+    fields_under_root: true
+    # 原始行不解析，交给 Spark 统一处理（同一解析器兼容 Apache 格式）
+
+  - type: filestream
+    id: app-login
+    enabled: true
+    paths:
+      - /var/log/web/app/login.jsonl
+    fields:
+      log_type: login
+    fields_under_root: true
+    parsers:
+      - ndjson:
+          target: ""
+          overwrite_keys: true
+          add_error_key: true
+
+processors:
+  - add_host_metadata:
+      when.not.contains.tags: forwarded
+      netinfo.enabled: false
+  - drop_fields:
+      fields: ["host", "agent", "ecs", "input", "log", "event"]
+      ignore_missing: true
+
+output.kafka:
+  hosts: ["kafka:29092"]
+  topic: 'web-%{[log_type]}'
+  partition.round_robin:
+    reachable_only: false
+  required_acks: 1
+  compression: gzip
+  max_message_bytes: 1048576
+  # 注意：不要开 codec.json，行级 JSON 已被 ndjson 解析器展开
+
+logging.level: info
+logging.to_files: false
+
+queue.mem:
+  events: 8192
+  flush.min_events: 256
+  flush.timeout: 1s

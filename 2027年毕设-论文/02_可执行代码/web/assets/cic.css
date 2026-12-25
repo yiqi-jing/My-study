@@ -1,0 +1,103 @@
+/* ===========================================================================
+   LogDet · CICIDS2017 数据基准视图
+   数据来自 03_数据/CICIDS2017 的 8 个官方 flow CSV 全量聚合（cicids-data.js）。
+   =========================================================================== */
+
+:root {
+  --cic-total: rgba(148, 163, 184, .22);
+  --cic-track: rgba(148, 163, 184, .09);
+  --cic-hover: rgba(148, 163, 184, .06);
+}
+:root[data-theme="light"] {
+  --cic-total: rgba(37, 99, 235, .22);
+  --cic-track: rgba(15, 23, 42, .07);
+  --cic-hover: rgba(15, 23, 42, .04);
+}
+:root[data-theme="paper"] {
+  --cic-total: rgba(66, 56, 44, .22);
+  --cic-track: rgba(66, 56, 44, .08);
+  --cic-hover: rgba(66, 56, 44, .045);
+}
+
+.cic-kpi-foot { font-size: 11px; color: var(--dim); }
+.cic-two { display: grid; grid-template-columns: minmax(0, 1.28fr) minmax(0, 1fr); gap: 12px; margin-top: 12px; align-items: stretch; }
+.cic-three { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin-top: 12px; align-items: stretch; }
+.cic-two .card, .cic-three .card { min-width: 0; }
+.cic-sample-card { margin-top: 12px; }
+.cic-source-note { margin-top: 10px; font-size: 10.5px; line-height: 1.7; }
+.cic-source-note code { font-family: var(--mono); font-size: 10px; color: var(--dim); }
+.cic-source-note a { color: var(--cyan); text-decoration: none; border-bottom: 1px dotted currentColor; }
+
+/* ------------------------------------------------------------ 标签条形 */
+.cic-bars { padding-top: 8px; padding-bottom: 7px; }
+.cic-lab-row { display: grid; grid-template-columns: 238px minmax(0, 1fr) 66px 52px; gap: 8px; align-items: center; padding: 3px 0; }
+.cic-lab-name { font-size: 11.5px; color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cic-lab-name em { font-style: normal; margin-left: 5px; font-size: 10px; color: var(--dim); }
+.cic-lab-track { height: 8px; border-radius: 6px; background: var(--cic-track); overflow: hidden; }
+.cic-lab-track i { display: block; height: 100%; border-radius: 6px; }
+.cic-lab-val { text-align: right; font-family: var(--mono); font-size: 11px; color: var(--text); }
+.cic-lab-pct { text-align: right; font-family: var(--mono); font-size: 10px; color: var(--dim); }
+.cic-bars-foot { font-size: 10px; color: var(--dim); margin-top: 4px; line-height: 1.5; }
+
+/* ---------------------------------------------------------- 文件占比条 */
+.cic-files { padding-top: 8px; padding-bottom: 8px; }
+.cic-file-row { display: grid; grid-template-columns: 104px minmax(0, 1fr) 78px; gap: 8px; align-items: center; padding: 4px 0; }
+.cic-file-h { display: flex; flex-direction: column; gap: 1px; min-width: 0; line-height: 1.25; }
+.cic-file-h b { font-size: 11px; font-weight: 600; color: var(--text); white-space: nowrap; }
+.cic-file-h span { font-size: 9.5px; color: var(--dim); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cic-file-track { position: relative; height: 12px; border-radius: 4px; background: var(--cic-track); overflow: hidden; }
+.cic-file-track .total { display: block; height: 100%; border-radius: 4px; background: var(--cic-total); }
+.cic-file-track .atk { position: absolute; left: 0; top: 0; height: 100%; border-radius: 4px 0 0 4px; background: var(--red); opacity: .88; }
+.cic-file-v { text-align: right; font-family: var(--mono); font-size: 10px; color: var(--text); line-height: 1.25; white-space: nowrap; }
+.cic-file-v em { display: block; font-style: normal; font-size: 9.5px; color: var(--red); }
+
+/* ------------------------------------------------------------ 端口 Top */
+.cic-port-row { display: grid; grid-template-columns: 64px minmax(0, 1fr) 82px; gap: 8px; align-items: center; padding: 4px 0; }
+.cic-port-k { font-family: var(--mono); font-size: 11px; color: var(--text); white-space: nowrap; }
+.cic-port-k em { font-style: normal; font-size: 9.5px; color: var(--dim); margin-left: 4px; }
+.cic-port-track { height: 6px; border-radius: 6px; background: var(--cic-track); overflow: hidden; }
+.cic-port-track i { display: block; height: 100%; border-radius: 6px; background: var(--red); }
+.cic-port-v { text-align: right; font-family: var(--mono); font-size: 10.5px; color: var(--text); line-height: 1.2; }
+.cic-port-v em { display: block; font-style: normal; font-size: 9.5px; color: var(--dim); }
+.cic-port-more { padding-top: 5px; margin-top: 5px; border-top: 1px dashed var(--line); font-size: 10px; color: var(--dim); line-height: 1.5; }
+
+/* ---------------------------------------------------------- 特征中位数 */
+.cic-feat { font-size: 11px; }
+.cic-feat-head, .cic-feat-row { display: grid; grid-template-columns: minmax(0, 1fr) 60px 64px 42px; gap: 5px; align-items: center; padding: 3px 0; }
+.cic-feat-head { padding-bottom: 4px; border-bottom: 1px solid var(--line); font-size: 9.5px; color: var(--dim); }
+.cic-feat-head span { text-align: right; }
+.cic-feat-head span:first-child { text-align: left; }
+.cic-feat-name { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cic-feat-name b { font-weight: 500; color: var(--muted); }
+.cic-feat-name em { font-style: normal; font-family: var(--mono); font-size: 9.5px; color: var(--dim); margin-left: 4px; }
+.cic-feat-num { text-align: right; font-family: var(--mono); font-size: 10px; color: var(--muted); }
+.cic-feat-num.attack { color: var(--red); }
+.cic-feat-ratio { text-align: right; font-family: var(--mono); font-size: 10px; color: var(--dim); }
+.cic-feat-foot { font-size: 9.5px; color: var(--dim); margin-top: 5px; line-height: 1.5; }
+
+/* ------------------------------------------------------------ 质量口径 */
+.cic-quality { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 5px; }
+.cic-quality li { position: relative; padding-left: 10px; font-size: 10.5px; line-height: 1.65; color: var(--muted); }
+.cic-quality li::before { content: ''; position: absolute; left: 0; top: .6em; width: 4px; height: 4px; border-radius: 50%; background: var(--cyan); opacity: .65; }
+.cic-quality b { color: var(--text); font-weight: 600; }
+.cic-quality code { font-family: var(--mono); font-size: 9.5px; color: var(--dim); }
+
+/* ------------------------------------------------------------ 样本表 */
+.cic-sample-tbl { font-size: 10.5px; }
+.cic-sample-tbl th { font-size: 10px; }
+.cic-sample-tbl th, .cic-sample-tbl td { padding: 5px 8px; white-space: nowrap; }
+.cic-sample-tbl tbody tr { cursor: default; }
+.cic-sample-tbl .cic-s-label { font-weight: 600; color: var(--text); }
+.cic-sample-tbl .cic-s-file { color: var(--dim); font-size: 9.5px; }
+.cic-sample-tbl .cic-s-file small { display: block; font-family: var(--mono); font-size: 9px; color: var(--dim); opacity: .85; }
+.cic-sample-tbl .cic-s-num { text-align: right; font-family: var(--mono); font-size: 10.5px; }
+.cic-sample-note { font-size: 10px; color: var(--dim); padding: 6px 10px 8px; }
+
+@media (max-width: 1280px) {
+  .cic-two { grid-template-columns: 1fr; }
+  .cic-three { grid-template-columns: 1fr 1fr; }
+}
+@media (max-width: 900px) {
+  .cic-three { grid-template-columns: 1fr; }
+  .cic-lab-row { grid-template-columns: 180px minmax(0, 1fr) 60px 48px; }
+}

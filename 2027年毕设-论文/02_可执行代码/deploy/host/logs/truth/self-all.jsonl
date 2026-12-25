@@ -1,0 +1,58 @@
+{"ts": "2026-12-23T13:38:01.885+08:00", "ts_epoch": 1798004281.886, "src_ip": "127.0.0.1", "stage": "RECON", "category": "scan", "target": "/.git/config", "source": "self", "status": 404}
+{"ts": "2026-12-23T13:38:02.069+08:00", "ts_epoch": 1798004282.07, "src_ip": "127.0.0.1", "stage": "RECON", "category": "scan", "target": "/.svn/entries", "source": "self", "status": 404}
+{"ts": "2026-12-23T13:38:02.283+08:00", "ts_epoch": 1798004282.284, "src_ip": "127.0.0.1", "stage": "RECON", "category": "scan", "target": "/.env", "source": "self", "status": 404}
+{"ts": "2026-12-23T13:38:02.453+08:00", "ts_epoch": 1798004282.453, "src_ip": "127.0.0.1", "stage": "RECON", "category": "scan", "target": "/.aws/credentials", "source": "self", "status": 404}
+{"ts": "2026-12-23T13:38:02.577+08:00", "ts_epoch": 1798004282.578, "src_ip": "127.0.0.1", "stage": "RECON", "category": "scan", "target": "/wp-admin/", "source": "self", "status": 404}
+{"ts": "2026-12-23T13:38:02.654+08:00", "ts_epoch": 1798004282.655, "src_ip": "127.0.0.1", "stage": "RECON", "category": "scan", "target": "/wp-login.php", "source": "self", "status": 404}
+{"ts": "2026-12-23T13:38:02.783+08:00", "ts_epoch": 1798004282.784, "src_ip": "127.0.0.1", "stage": "RECON", "category": "scan", "target": "/wp-content/", "source": "self", "status": 404}
+{"ts": "2026-12-23T13:38:02.927+08:00", "ts_epoch": 1798004282.928, "src_ip": "127.0.0.1", "stage": "RECON", "category": "scan", "target": "/xmlrpc.php", "source": "self", "status": 404}
+{"ts": "2026-12-23T13:38:03.051+08:00", "ts_epoch": 1798004283.051, "src_ip": "127.0.0.1", "stage": "RECON", "category": "scan", "target": "/phpmyadmin/", "source": "self", "status": 404}
+{"ts": "2026-12-23T13:38:03.106+08:00", "ts_epoch": 1798004283.107, "src_ip": "127.0.0.1", "stage": "RECON", "category": "scan", "target": "/pma/", "source": "self", "status": 404}
+{"ts": "2026-12-23T13:38:03.241+08:00", "ts_epoch": 1798004283.241, "src_ip": "127.0.0.1", "stage": "RECON", "category": "scan", "target": "/adminer.php", "source": "self", "status": 404}
+{"ts": "2026-12-23T13:38:03.365+08:00", "ts_epoch": 1798004283.366, "src_ip": "127.0.0.1", "stage": "RECON", "category": "scan", "target": "/db.php", "source": "self", "status": 404}
+{"ts": "2026-12-23T13:38:03.526+08:00", "ts_epoch": 1798004283.526, "src_ip": "127.0.0.1", "stage": "RECON", "category": "scan", "target": "/backup.zip", "source": "self", "status": 404}
+{"ts": "2026-12-23T13:38:03.694+08:00", "ts_epoch": 1798004283.695, "src_ip": "127.0.0.1", "stage": "RECON", "category": "scan", "target": "/backup.tar.gz", "source": "self", "status": 404}
+{"ts": "2026-12-23T13:38:03.771+08:00", "ts_epoch": 1798004283.772, "src_ip": "127.0.0.1", "stage": "RECON", "category": "scan", "target": "/www.zip", "source": "self", "status": 404}
+{"ts": "2026-12-23T13:38:03.956+08:00", "ts_epoch": 1798004283.956, "src_ip": "127.0.0.1", "stage": "RECON", "category": "scan", "target": "/site.sql", "source": "self", "status": 404}
+{"ts": "2026-12-23T13:38:04.112+08:00", "ts_epoch": 1798004284.112, "src_ip": "127.0.0.1", "stage": "RECON", "category": "scan", "target": "/config.php", "source": "self", "status": 404}
+{"ts": "2026-12-23T13:38:04.205+08:00", "ts_epoch": 1798004284.206, "src_ip": "127.0.0.1", "stage": "RECON", "category": "scan", "target": "/config.php.bak", "source": "self", "status": 404}
+{"ts": "2026-12-23T13:38:04.365+08:00", "ts_epoch": 1798004284.365, "src_ip": "127.0.0.1", "stage": "RECON", "category": "scan", "target": "/web.config", "source": "self", "status": 404}
+{"ts": "2026-12-23T13:38:04.445+08:00", "ts_epoch": 1798004284.446, "src_ip": "127.0.0.1", "stage": "RECON", "category": "scan", "target": "/server-status", "source": "self", "status": 404}
+{"ts": "2026-12-23T13:38:04.603+08:00", "ts_epoch": 1798004284.603, "src_ip": "127.0.0.1", "stage": "RECON", "category": "scan", "target": "/actuator/env", "source": "self", "status": 404}
+{"ts": "2026-12-23T13:38:04.673+08:00", "ts_epoch": 1798004284.673, "src_ip": "127.0.0.1", "stage": "RECON", "category": "scan", "target": "/actuator/health", "source": "self", "status": 404}
+{"ts": "2026-12-23T13:38:04.772+08:00", "ts_epoch": 1798004284.773, "src_ip": "127.0.0.1", "stage": "RECON", "category": "scan", "target": "/swagger-ui.html", "source": "self", "status": 404}
+{"ts": "2026-12-23T13:38:04.994+08:00", "ts_epoch": 1798004284.995, "src_ip": "127.0.0.1", "stage": "RECON", "category": "scan", "target": "/v2/api-docs", "source": "self", "status": 404}
+{"ts": "2026-12-23T13:38:05.094+08:00", "ts_epoch": 1798004285.095, "src_ip": "127.0.0.1", "stage": "RECON", "category": "scan", "target": "/console", "source": "self", "status": 404}
+{"ts": "2026-12-23T13:38:05.160+08:00", "ts_epoch": 1798004285.16, "src_ip": "127.0.0.1", "stage": "RECON", "category": "scan", "target": "/jmx-console", "source": "self", "status": 404}
+{"ts": "2026-12-23T13:38:05.307+08:00", "ts_epoch": 1798004285.308, "src_ip": "127.0.0.1", "stage": "RECON", "category": "scan", "target": "/manager/html", "source": "self", "status": 404}
+{"ts": "2026-12-23T13:38:05.501+08:00", "ts_epoch": 1798004285.501, "src_ip": "127.0.0.1", "stage": "RECON", "category": "scan", "target": "/solr/admin", "source": "self", "status": 404}
+{"ts": "2026-12-23T13:38:05.569+08:00", "ts_epoch": 1798004285.57, "src_ip": "127.0.0.1", "stage": "RECON", "category": "scan", "target": "/api/v1/users", "source": "self", "status": 404}
+{"ts": "2026-12-23T13:38:05.750+08:00", "ts_epoch": 1798004285.75, "src_ip": "127.0.0.1", "stage": "RECON", "category": "scan", "target": "/admin/users", "source": "self", "status": 401}
+{"ts": "2026-12-23T13:38:07.941+08:00", "ts_epoch": 1798004287.941, "src_ip": "127.0.0.1", "stage": "BRUTE", "category": "brute", "target": "/login", "source": "self", "status": 401, "attempt": 1, "user": "admin"}
+{"ts": "2026-12-23T13:38:08.114+08:00", "ts_epoch": 1798004288.115, "src_ip": "127.0.0.1", "stage": "BRUTE", "category": "brute", "target": "/login", "source": "self", "status": 401, "attempt": 2, "user": "admin"}
+{"ts": "2026-12-23T13:38:08.240+08:00", "ts_epoch": 1798004288.241, "src_ip": "127.0.0.1", "stage": "BRUTE", "category": "brute", "target": "/login", "source": "self", "status": 401, "attempt": 3, "user": "admin"}
+{"ts": "2026-12-23T13:38:08.368+08:00", "ts_epoch": 1798004288.368, "src_ip": "127.0.0.1", "stage": "BRUTE", "category": "brute", "target": "/login", "source": "self", "status": 401, "attempt": 4, "user": "admin"}
+{"ts": "2026-12-23T13:38:08.506+08:00", "ts_epoch": 1798004288.506, "src_ip": "127.0.0.1", "stage": "BRUTE", "category": "brute", "target": "/login", "source": "self", "status": 401, "attempt": 5, "user": "admin"}
+{"ts": "2026-12-23T13:38:08.648+08:00", "ts_epoch": 1798004288.649, "src_ip": "127.0.0.1", "stage": "BRUTE", "category": "brute", "target": "/login", "source": "self", "status": 401, "attempt": 6, "user": "admin"}
+{"ts": "2026-12-23T13:38:08.832+08:00", "ts_epoch": 1798004288.833, "src_ip": "127.0.0.1", "stage": "BRUTE", "category": "brute", "target": "/login", "source": "self", "status": 401, "attempt": 7, "user": "admin"}
+{"ts": "2026-12-23T13:38:08.963+08:00", "ts_epoch": 1798004288.963, "src_ip": "127.0.0.1", "stage": "BRUTE", "category": "brute", "target": "/login", "source": "self", "status": 401, "attempt": 8, "user": "admin"}
+{"ts": "2026-12-23T13:38:09.133+08:00", "ts_epoch": 1798004289.133, "src_ip": "127.0.0.1", "stage": "BRUTE", "category": "brute", "target": "/login", "source": "self", "status": 401, "attempt": 9, "user": "admin"}
+{"ts": "2026-12-23T13:38:09.430+08:00", "ts_epoch": 1798004289.431, "src_ip": "127.0.0.1", "stage": "BRUTE", "category": "brute", "target": "/login", "source": "self", "status": 401, "attempt": 10, "user": "admin"}
+{"ts": "2026-12-23T13:38:09.750+08:00", "ts_epoch": 1798004289.751, "src_ip": "127.0.0.1", "stage": "BRUTE", "category": "brute", "target": "/login", "source": "self", "status": 401, "attempt": 11, "user": "admin"}
+{"ts": "2026-12-23T13:38:09.975+08:00", "ts_epoch": 1798004289.976, "src_ip": "127.0.0.1", "stage": "BRUTE", "category": "brute", "target": "/login", "source": "self", "status": 401, "attempt": 12, "user": "admin"}
+{"ts": "2026-12-23T13:38:10.218+08:00", "ts_epoch": 1798004290.219, "src_ip": "127.0.0.1", "stage": "BRUTE", "category": "brute", "target": "/login", "source": "self", "status": 401, "attempt": 13, "user": "admin"}
+{"ts": "2026-12-23T13:38:10.461+08:00", "ts_epoch": 1798004290.461, "src_ip": "127.0.0.1", "stage": "BRUTE", "category": "brute", "target": "/login", "source": "self", "status": 401, "attempt": 14, "user": "admin"}
+{"ts": "2026-12-23T13:38:10.667+08:00", "ts_epoch": 1798004290.667, "src_ip": "127.0.0.1", "stage": "BRUTE", "category": "brute", "target": "/login", "source": "self", "status": 401, "attempt": 15, "user": "admin"}
+{"ts": "2026-12-23T13:38:10.935+08:00", "ts_epoch": 1798004290.936, "src_ip": "127.0.0.1", "stage": "AUTH", "category": "brute_success", "target": "/login", "source": "self", "status": 200, "user": "admin"}
+{"ts": "2026-12-23T13:38:12.958+08:00", "ts_epoch": 1798004292.959, "src_ip": "127.0.0.1", "stage": "EXPLOIT", "category": "inject", "target": "/search?q=%27+OR+1%3D1--", "source": "self", "status": 200}
+{"ts": "2026-12-23T13:38:13.112+08:00", "ts_epoch": 1798004293.112, "src_ip": "127.0.0.1", "stage": "EXPLOIT", "category": "inject", "target": "/search?q=%27+UNION+SELECT+NULL%2CNULL%2CNULL--", "source": "self", "status": 200}
+{"ts": "2026-12-23T13:38:13.386+08:00", "ts_epoch": 1798004293.387, "src_ip": "127.0.0.1", "stage": "EXPLOIT", "category": "inject", "target": "/search?q=1%27+AND+SLEEP%285%29--", "source": "self", "status": 200}
+{"ts": "2026-12-23T13:38:13.684+08:00", "ts_epoch": 1798004293.685, "src_ip": "127.0.0.1", "stage": "EXPLOIT", "category": "inject", "target": "/search?q=%27+OR+%271%27%3D%271", "source": "self", "status": 200}
+{"ts": "2026-12-23T13:38:13.922+08:00", "ts_epoch": 1798004293.922, "src_ip": "127.0.0.1", "stage": "EXPLOIT", "category": "inject", "target": "/search?q=admin%27--", "source": "self", "status": 200}
+{"ts": "2026-12-23T13:38:14.047+08:00", "ts_epoch": 1798004294.047, "src_ip": "127.0.0.1", "stage": "EXPLOIT", "category": "inject", "target": "/search?q=%2527%2520OR%25201%253D1--", "source": "self", "status": 200}
+{"ts": "2026-12-23T13:38:14.323+08:00", "ts_epoch": 1798004294.324, "src_ip": "127.0.0.1", "stage": "EXPLOIT", "category": "inject", "target": "/search?q=%3Cscript%3Ealert%281%29%3C%2Fscript%3E", "source": "self", "status": 200}
+{"ts": "2026-12-23T13:38:14.628+08:00", "ts_epoch": 1798004294.629, "src_ip": "127.0.0.1", "stage": "EXPLOIT", "category": "inject", "target": "/search?q=%22%3E%3Cimg+src%3Dx+onerror%3Dalert%281%29%3E", "source": "self", "status": 200}
+{"ts": "2026-12-23T13:38:14.780+08:00", "ts_epoch": 1798004294.781, "src_ip": "127.0.0.1", "stage": "EXPLOIT", "category": "inject", "target": "/search?q=javascript%3Aalert%28document.cookie%29", "source": "self", "status": 200}
+{"ts": "2026-12-23T13:38:14.948+08:00", "ts_epoch": 1798004294.949, "src_ip": "127.0.0.1", "stage": "EXPLOIT", "category": "inject", "target": "../../../../etc/passwd", "source": "self", "status": 400}
+{"ts": "2026-12-23T13:38:15.124+08:00", "ts_epoch": 1798004295.124, "src_ip": "127.0.0.1", "stage": "EXPLOIT", "category": "inject", "target": "..%2f..%2f..%2fetc%2fpasswd", "source": "self", "status": 400}
+{"ts": "2026-12-23T13:38:15.253+08:00", "ts_epoch": 1798004295.254, "src_ip": "127.0.0.1", "stage": "EXPLOIT", "category": "inject", "target": "/static/../../etc/shadow", "source": "self", "status": 400}

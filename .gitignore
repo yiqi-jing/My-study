@@ -50,3 +50,6 @@ wandb/
 
 # Windows 环境下偶发的未展开环境变量临时目录
 %SystemDrive%/
+
+# 2027 年毕设已移出的归档（不随主仓库提交）
+_archive/
