@@ -27,6 +27,7 @@ $here = Split-Path -Parent $MyInvocation.MyCommand.Path
 $deploy = Split-Path -Parent $here
 $code = Split-Path -Parent $deploy
 $web = Join-Path $code 'web'
+$webServer = Join-Path $here 'live_web_server.py'
 $hostVenv = Join-Path $deploy 'host\venv\Scripts\python.exe'
 $hostLogs = Join-Path $deploy 'host\logs'
 $siteDir = Join-Path $deploy 'site'
@@ -196,11 +197,11 @@ try {
     } else { Write-Ok 'login 采集器已在运行' }
 
     if (-not (Test-PortOpen $WebPort)) {
-        $staticArgs = @('-m', 'http.server', [string]$WebPort, '--bind', '127.0.0.1', '--directory', $web)
+        $staticArgs = @($webServer, '--port', [string]$WebPort, '--web', $web)
         Start-Process -FilePath $hostVenv -ArgumentList $staticArgs -WorkingDirectory $web -WindowStyle Hidden -RedirectStandardOutput (Join-Path $hostLogs 'live_static.out.log') -RedirectStandardError (Join-Path $hostLogs 'live_static.err.log') | Out-Null
         Start-Sleep -Seconds 2
-        if (Test-PortOpen $WebPort) { Write-Ok ('大屏静态服务器已启动 (' + $webBase + ')') } else { Write-Note '大屏静态服务器未能启动。' }
-    } else { Write-Ok ('大屏静态服务器已在运行 (' + $webBase + ')') }
+        if (Test-PortOpen $WebPort) { Write-Ok ('大屏 Web 服务已启动（含脉冲接口 /api/live/burst） (' + $webBase + ')') } else { Write-Note '大屏 Web 服务未能启动。' }
+    } else { Write-Ok ('大屏 Web 服务已在运行 (' + $webBase + ')') }
 
     if ($NoTraffic) {
         Write-Note '按 -NoTraffic：未启动自动演示流量'

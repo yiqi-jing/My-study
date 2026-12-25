@@ -229,3 +229,6 @@
 {"ts": "2026-12-25T19:08:50.016+08:00", "ts_epoch": 1798196930.016, "src_ip": "77.88.8.8", "stage": "BRUTE", "category": "brute", "target": "/login", "source": "self", "status": 401, "attempt": 10, "user": "admin"}
 {"ts": "2026-12-25T19:08:50.076+08:00", "ts_epoch": 1798196930.077, "src_ip": "77.88.8.8", "stage": "BRUTE", "category": "brute", "target": "/login", "source": "self", "status": 401, "attempt": 11, "user": "admin"}
 {"ts": "2026-12-25T19:08:50.206+08:00", "ts_epoch": 1798196930.206, "src_ip": "77.88.8.8", "stage": "BRUTE", "category": "brute", "target": "/login", "source": "self", "status": 401, "attempt": 12, "user": "admin"}
+{"ts": "2026-12-25T19:08:50.382+08:00", "ts_epoch": 1798196930.382, "src_ip": "77.88.8.8", "stage": "BRUTE", "category": "brute", "target": "/login", "source": "self", "status": 401, "attempt": 13, "user": "admin"}
+{"ts": "2026-12-25T19:08:50.452+08:00", "ts_epoch": 1798196930.453, "src_ip": "77.88.8.8", "stage": "BRUTE", "category": "brute", "target": "/login", "source": "self", "status": 401, "attempt": 14, "user": "admin"}
+{"ts": "2026-12-25T19:08:50.561+08:00", "ts_epoch": 1798196930.561, "src_ip": "77.88.8.8", "stage": "BRUTE", "category": "brute", "target": "/login", "source": "self", "status": 401, "attempt": 15, "user": "admin"}

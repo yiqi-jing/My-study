@@ -34,7 +34,7 @@
   var VIEW_TITLE = { overview: '实时总览', geo: '溯源地图', alerts: '告警中心', chains: '攻击链溯源', dataset: 'CIC 数据基准', pipeline: '数据流水线', exp: '实验对比' };
   var VIEW_SUB = { overview: 'MySQL 在线 · 每秒自动刷新', geo: 'GeoIP 归属 · 滚轮缩放 / 拖拽平移', alerts: 'logdet.alert · 告警明细', chains: 'attack_chain / chain_stage', dataset: '下载数据 · CICIDS2017 全量聚合', pipeline: '靶站 → Kafka → Spark → MySQL → 本屏', exp: '本轮数据离线复算 · 5 组配置 · 测试集指标' };
 
-  var state = { data: null, view: 'overview', loading: false, lastError: '', lastOK: 0, knownAlertIds: {}, geoBuilt: false, geoView: { k: 1, x: 0, y: 0 }, geoDrag: null, geoBound: false, geoTargetPoint: null, geoSelected: null, selChain: null, alertRule: null, alertCat: null, exp: null, expMetric: 'f1', prevTraffic: null, trafficDelta: 0, auto: true, pipeNode: 'site', flowOn: true };
+  var state = { data: null, view: 'overview', loading: false, lastError: '', lastOK: 0, knownAlertIds: {}, geoBuilt: false, geoView: { k: 1, x: 0, y: 0 }, geoDrag: null, geoBound: false, geoTargetPoint: null, geoSelected: null, selChain: null, alertRule: null, alertCat: null, exp: null, expMetric: 'f1', prevTraffic: null, trafficDelta: 0, auto: true, pipeNode: 'site', flowOn: true, bursting: false, burstPromise: null };
 
   function esc(s) {
     return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
@@ -1411,6 +1411,67 @@
     try { history.replaceState(null, '', location.pathname + location.search + '#' + name); } catch (e) {}
   }
 
+  // ---------------------------------------------------------------- 脉冲 1 秒（真实本机攻击流量）
+  function _burstNote(html, cls) {
+    var el = $('#burstNote'); if (!el) return;
+    el.innerHTML = html;
+    el.className = 'lv-burst-note' + (cls ? ' ' + cls : '');
+  }
+  function _pollBurst(id) {
+    var tries = 0;
+    return new Promise(function (resolve, reject) {
+      function tick() {
+        tries++;
+        fetch('/api/live/burst/status?id=' + encodeURIComponent(id), { cache: 'no-store' })
+          .then(function (r) { return r.json(); })
+          .then(function (d) {
+            var j = d && d.job;
+            if (!j) { reject(new Error('脉冲状态不存在')); return; }
+            if (j.state === 'done') { resolve(j); return; }
+            if (j.state === 'error') { reject(new Error(j.error || '脉冲失败')); return; }
+            if (tries > 30) { reject(new Error('脉冲超时')); return; }
+            setTimeout(tick, 250);
+          }).catch(reject);
+      }
+      tick();
+    });
+  }
+  function startBurst(btn) {
+    if (state.bursting) return;
+    state.bursting = true;
+    document.documentElement.setAttribute('data-burst-state', 'running');
+    Flow.burst(1.5);
+    var b = btn || $('#btnBurst');
+    if (b) { b.disabled = true; b.textContent = '脉冲中…'; }
+    _burstNote('正在向本机靶站（127.0.0.1:8080）发送约 1 秒混合攻击脉冲…', 'running');
+    var burstPromise = fetch('/api/live/burst', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ seconds: 1.0 }) })
+      .then(function (r) { return r.json().then(function (j) { return { code: r.status, j: j }; }); })
+      .then(function (res) {
+        if (!res.j || !res.j.ok) {
+          if (res.code === 409 && res.j && res.j.job && res.j.job.id) return _pollBurst(res.j.job.id);
+          throw new Error((res.j && res.j.error) || ('HTTP ' + res.code));
+        }
+        return _pollBurst(res.j.job.id);
+      })
+      .then(function (job) {
+        state.bursting = false;
+        document.documentElement.setAttribute('data-burst-state', 'done');
+        document.documentElement.setAttribute('data-burst-sent', String(job.sent || 0));
+        _burstNote('脉冲完成：发出 <b>' + num(job.sent) + '</b> 个混合攻击请求（' + num(job.source_count) + ' 个演练源 · ' + fixed((job.elapsed_ms || 0) / 1000, 2) + 's · 错误 ' + num(job.errors) + '）→ 经 nginx/Flask 日志写入 Kafka。总流量与 req/s 会在 1–2 秒内冲高后回落，告警约 2–5 分钟后出现。', 'done');
+        setTimeout(load, 250); setTimeout(load, 1000); setTimeout(load, 2100);
+      })
+      .catch(function (err) {
+        state.bursting = false;
+        document.documentElement.setAttribute('data-burst-state', 'error');
+        _burstNote('脉冲未触发：' + esc(String((err && err.message) || err)) + '。请确认 8765 由新版 live_web_server.py 启动（旧 python -m http.server 没有脉冲接口）。', 'error');
+      })
+      .then(function () {
+        if (b) { b.disabled = false; b.textContent = '脉冲 1 秒'; }
+      });
+    state.burstPromise = burstPromise;
+    return burstPromise;
+  }
+
   function bind() {
     var sideFoot = document.querySelector('.side-foot');
     if (sideFoot) {
@@ -1436,11 +1497,7 @@
       $('#swFlow').classList.toggle('on', state.flowOn);
       Flow.setEnabled(state.flowOn);
     });
-    if ($('#btnBurst')) $('#btnBurst').addEventListener('click', function () {
-      Flow.burst(1.5);
-      var b = this; b.textContent = '脉冲中…';
-      setTimeout(function () { b.textContent = '脉冲 1 秒'; }, 1500);
-    });
+    if ($('#btnBurst')) $('#btnBurst').addEventListener('click', function () { startBurst(this); });
     if ($('#btnAuto')) $('#btnAuto').addEventListener('click', function () {
       state.auto = !state.auto;
       $('#btnAuto').textContent = state.auto ? '自动刷新' : '已暂停';
@@ -1667,6 +1724,9 @@
     if (swf) swf.click();
     if ($('#btnBurst')) $('#btnBurst').click();
     chk('脉冲按钮', $('#btnBurst') && $('#btnBurst').textContent.indexOf('脉冲中') >= 0, $('#btnBurst') ? $('#btnBurst').textContent : '');
+    if (state.burstPromise) { try { await state.burstPromise; } catch (e) {} }
+    await _selftestWait(100);
+    chk('脉冲接口（真实流量）', document.documentElement.getAttribute('data-burst-state') === 'done' && parseInt(document.documentElement.getAttribute('data-burst-sent') || '0', 10) > 0, 'state=' + document.documentElement.getAttribute('data-burst-state') + ' sent=' + document.documentElement.getAttribute('data-burst-sent'));
 
     var chainNav = document.querySelector('.nav-item[data-view="chains"]');
     if (chainNav) chainNav.click();

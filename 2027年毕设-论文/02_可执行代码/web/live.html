@@ -404,9 +404,11 @@
             <span class="sub">点击任一节点查看该环节的实时指标与配置</span>
             <div class="right">
               <span class="switch on" id="swFlow"><span class="tr"></span>动画</span>
-              <button class="btn ghost" id="btnBurst" title="仅加速粒子动画，不改变数据">脉冲 1 秒</button>
+              <button class="btn ghost" id="btnBurst" title="向本机靶站发送约 1 秒混合攻击流量，实际增加 Kafka 数据流">脉冲 1 秒</button>
             </div>
           </div>
+
+          <div class="lv-burst-note" id="burstNote">“脉冲 1 秒”会向本机靶站 <b>127.0.0.1:8080</b> 发送一波混合攻击（4 个扫描源 / 2 个注入源 / 1 个失败爆破源，约 150 个请求），经日志采集进入 Kafka；总流量与 req/s 会在 1–2 秒内冲高后回落，告警需等 2–5 分钟 watermark。只打本机，不向公网 IP 发包。</div>
 
           <div class="pipe-wrap">
             <svg class="pipe-svg" id="pipeSvg"></svg>

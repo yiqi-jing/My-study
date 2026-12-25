@@ -24,7 +24,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File 02_可执行代码\deploy\sc
 2. 幂等导入 `chains_demo_20261225/chains.json` 与两份 self 真值到 MySQL。
 3. 启动 node1 实时 API（`:8766`）；缺 lake/detect YARN 作业时用 `HDFS_BASE=…demo_20261225` 提交。
 4. 启动常驻 `alerts_to_mysql.py`（`--batch 1`）和 `live_chain_updater.py`（15s）。
-5. 检查宿主机 Flask 靶站 :8000、nginx :8080（reload）、两个 tailer、静态服务器 :8765。
+5. 检查宿主机 Flask 靶站 :8000、nginx :8080（reload）、两个 tailer、大屏 Web 服务 :8765（`live_web_server.py`，含 `/api/live/burst`）。
 6. 启动自动演示流量 `live_feed.py`，然后打开：
 
 ```
@@ -39,7 +39,7 @@ http://127.0.0.1:8765/live.html?theme=dark&api=http%3A%2F%2F192.168.88.151%3A876
 | 视图 | 内容 |
 |---|---|
 | **实时总览** | 5 张 KPI：**总流量**（Kafka 累计 access+login，带构成条和轮询增量）、告警总数、待复核、攻击链、阶段覆盖；60 分钟告警/真值趋势、类别环图、实时告警流、阶段分布、Top 攻击源、**最完整攻击链**（按阶段数优先取 4 阶段链）、数据来源口径 |
-| **数据流水线** | 与旧版同款的六节点链路（业务站点 / 日志采集 / 消息队列 / 流式处理 / 双引擎判定 / 融合·存储）+ 顶部弧线与流动粒子（Flow 粒子池）+ 点击节点切换实时详情 + 最近 3 条告警 logbox + 底部三张实时指标卡；带动画开关与“脉冲 1 秒”（仅动效，不改数据） |
+| **数据流水线** | 与旧版同款的六节点链路（业务站点 / 日志采集 / 消息队列 / 流式处理 / 双引擎判定 / 融合·存储）+ 顶部弧线与流动粒子（Flow 粒子池）+ 点击节点切换实时详情 + 最近 3 条告警 logbox + 底部三张实时指标卡；带动画开关与**“脉冲 1 秒”真实本机攻击脉冲**（POST `/api/live/burst`，约 152 个请求/1 秒 → nginx/Flask 日志 → Kafka；带进度/结果提示） |
 | **告警中心** | 7 个计数卡（告警总数 / 筛选命中 / 待复核 / P0 严重 / P1 高危 / 成功登录 / 公网来源）+ 规则命中次数、攻击类别、来源 IP Top 8（均为 MySQL 全量聚合；点击规则/类别/来源可筛选）+ 告警明细表（关键字、类别、级别筛选；`recent_alerts` 上限 500，当前全量）|
 | **攻击链溯源** | 旧版同款：左侧「会话级攻击链」列表（`chain-item`、4 段 `stage-bars`、完整/断链 badge、置信度、底部断链率）；右侧选中链标题/置信 badge/▶回放/`chainGeo` 来源→本机 IP 距离条/`chainTimeline` 固定四阶段（缺失虚线占位、严重级、时间、摘要、规则 chip、断链原因/证据闭合计时）；支持点选链、回放逐条入场、溯源地图跳转 |
 | **溯源地图** | Natural Earth 世界地图 + 24 条公网来源弧线（17 个国家/地区）；**缩放**：右上 ＋/－、滚轮（以鼠标为锚点）、双击放大、**拖拽平移**、重置、**定位本机**；左下动态 **km 比例尺 / 1 cm ≈ N km**；来源地排行、未定位内网源列表；目标 = **本机 IP 位置（171.37.72.54 → 广西柳州，GeoIP 估算）** |
@@ -77,6 +77,19 @@ http://127.0.0.1:8765/live.html?theme=dark&api=http%3A%2F%2F192.168.88.151%3A876
    - `normal`：GET 正常路径，5% 概率用 `alice/alice123` 登录（普通用户，不是攻击链）。
 3. **日志 → Kafka → Spark → MySQL → 大屏**：nginx `access.log` → `tail_to_kafka.py` → `web-access`；Flask `login.jsonl` → `tail_to_kafka.py` → `web-login`。Spark `10_to_lake` 入 HDFS，`20_detect_rules` 以 1 分钟 access 窗口 / 5 分钟 login 窗口产 `alert-events`（2 / 5 分钟 watermark，新告警有延迟）。`alerts_to_mysql.py` 写 `logdet.alert`（每批 `consumer.commit()` 记位点，重启不重放旧告警）；`live_chain_updater.py` 每 15s 重建 `attack_chain/chain_stage`（`--prune` 删除过期链）；`live_dashboard_api.py` 只读 MySQL + Kafka end offset，供 `live.html` 每秒轮询。
 
+## 脉冲 1 秒（真实本机攻击脉冲）
+
+数据流水线右上角「脉冲 1 秒」现在会真的发流量（不再只是粒子动画）：页面同源 `POST http://127.0.0.1:8765/api/live/burst` → `live_web_server.py` 启线程 → `live_burst.py` 把 **152 个混合攻击请求均匀铺在约 1 秒内** → `127.0.0.1:8080` nginx → Flask 日志 → tail_to_kafka → Kafka。
+
+- 4 个 scan 源 × 30 条敏感路径（120 GET，触发 `R_SCAN_404` / `R_RECON_SENS`）；
+- 2 个 inject 源 × 12 条 SQLi/XSS/穿越载荷（24 GET `/search?q=…`，触发 `R_INJECT`）；
+- 1 个 brute_fail 源 × 8 次错误口令（8 POST `/login`，触发 `R_BRUTE`；**没有成功登录**）；
+- 每次从 24 个演练源里随机抽 7 个，XFF 只是日志源身份；只连 `127.0.0.1:8080`，不向公网 IP 发包。
+
+实测（19:12，Kafka=10,779）：`sent=152, skipped=0, errors=0, elapsed=1022ms`；Kafka 从 10,779 涨到 10,959（+152 access +8 login），`rate_per_sec` 6.24 → **81.44** → 27.57 → 0，约 2 秒回落。页面右上总流量与流水线 `req/s` 会在 1–2 秒后跳升再恢复（每秒轮询）。
+
+**告警有 watermark 延迟**：access 2 分钟 / login 5 分钟，所以这批扫描/注入/失败爆破告警会在 2–5 分钟后陆续出现，不是点击后立刻计入“告警总数”。一行提示会显示“脉冲完成 / 发出 152 个… / 错误 0 / 用时 1.02s”。按钮有并发保护（同一时间只能跑一个脉冲，再点返回 409）；如遇到旧 `python -m http.server` 启动的 8765 会提示“脉冲未触发”，重跑一键脚本（已改为启动 `live_web_server.py`）。
+
 ## 溯源地图 / 本机 IP 位置
 
 - **底图**：Natural Earth 1:110m via world-atlas@2 (ISC)，离线 `assets/world-map-live.js`（**中央经线 0°、1000×547、全球覆盖**；旧 `world-map.js` 是 110°E，会裁掉美西 9.9.9.9，现仅保留给旧页）。
@@ -102,7 +115,7 @@ http://127.0.0.1:8765/live.html?theme=dark&api=http%3A%2F%2F192.168.88.151%3A876
 - 顶栏可切暗夜/明亮/纸感主题；全屏；**自动刷新**可暂停/恢复；**刷新**立即拉数。
 - **快捷键**：`1`–`7` 按侧栏顺序切视图；`R` 刷新；`F` 全屏。地址 hash 可直接打开视图（`#geo`、`#exp`…）。
 - 告警中心支持搜索与级别/类别筛选，计数卡与规则、类别、来源分布可点击筛选；实验对比有指标 chip；地图支持缩放/拖拽。
-- 自测：`live.html?selftest=1` 会在页面内跑 35 项断言，把结果写进隐藏的 `#selftest-out` 与 `data-selftest`（用于 headless Edge `--dump-dom`）。
+- 自测：`live.html?selftest=1` 会在页面内跑 36 项断言，把结果写进隐藏的 `#selftest-out` 与 `data-selftest`（用于 headless Edge `--dump-dom`）。
 
 ## 数据来源
 
@@ -131,6 +144,8 @@ http://127.0.0.1:8765/live.html?theme=dark&api=http%3A%2F%2F192.168.88.151%3A876
 | `deploy/scripts/live_dashboard_api.py` | node1 API :8766（overview/alerts/chains/geo/health） |
 | `deploy/scripts/live_chain_updater.py` | node1 常驻链刷新（15s） |
 | `deploy/scripts/live_feed.py` | 自动演示流量（24 个 XFF 源：10 scan / 6 inject / 6 brute_fail / 2 all；种子后 normal → 轮转 scan/inject/brute_fail） |
+| `deploy/scripts/live_web_server.py` | 宿主机 8765：静态页 + `POST /api/live/burst` / `GET /api/live/burst/status|config` |
+| `deploy/scripts/live_burst.py` | “脉冲 1 秒”：1 秒内 152 个混合攻击请求（4 scan×30 + 2 inject×12 + 1 brute×8），不发成功登录 |
 | `web/tools/build_worldmap_live.py` + `assets/world-map-live.js` | 中心经线 0° 的全球覆盖底图（1000×547） |
 | `deploy/scripts/start_live_dashboard.ps1` + 根 `start_live_dashboard.bat` | 一键启动 |
 | `deploy/scripts/chains_to_mysql.py` / `groundtruth_to_mysql.py` | 幂等导入 |
@@ -138,7 +153,8 @@ http://127.0.0.1:8765/live.html?theme=dark&api=http%3A%2F%2F192.168.88.151%3A876
 ## 截图
 
 - `screenshots/live-dark.png` 实时总览
-- `screenshots/live-pipeline-dark.png` 数据流水线
+- `screenshots/live-pipeline-dark.png` 数据流水线（含脉冲说明条）
+- `screenshots/live-pipeline-pulse-dark.png` “脉冲 1 秒”完成态（152 个请求 · 1.01s · `req/s` 43）
 - `screenshots/live-geo-dark.png` 溯源地图（含缩放 / 比例尺 / 本机 IP）
 - `screenshots/live-alerts-dark.png` 告警中心
 - `screenshots/live-chains-dark.png` 攻击链溯源
@@ -154,3 +170,4 @@ http://127.0.0.1:8765/live.html?theme=dark&api=http%3A%2F%2F192.168.88.151%3A876
 - Windows 下 `20_detect_rules` 的 `ts` 是窗口起点（access 1m / login 5m）：链重建里 login 告警时间可能早于同次攻击的 access，出现 `out_of_order` / 缺阶段占位；链按「同源 IP、相邻告警不超过 30 分钟」自动切会话。
 - 2026-12-25 18:48 做过一次模拟告警重置：清空 `alert/attack_chain/chain_stage/groundtruth_event` 并按新配比重灌（旧表 dump 在 node1 `/export/logdet/backup_live_before_rebalance_*.sql`）。Kafka `web-access/web-login` 累计流量与离线实验快照不随重置变化。
 - 旧 `index.html` 的原型保留用于界面样式与论文截图；在线大屏请看 `live.html`。
+- 脉冲 `live_burst.py` 不写 `groundtruth_event`（只是压力动作），因此真值快照仍是 seed/循环中 sim_attacks 的 JSONL；它也不做登录成功，不会抬升 `R_BRUTE_SUCCESS`。
