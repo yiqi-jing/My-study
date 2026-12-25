@@ -1,0 +1,6 @@
+#!/bin/sh
+# Block commits that would add GitHub-unfriendly files (>=100 MB)
+set -eu
+ROOT="$(git rev-parse --show-toplevel)"
+if command -v python3 >/dev/null 2>&1; then PY=python3; elif command -v python >/dev/null 2>&1; then PY=python; else echo "check_repo_size: python not found; skip size guard"; exit 0; fi
+exec "$PY" "$ROOT/scripts/check_repo_size.py" --staged

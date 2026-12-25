@@ -1,0 +1,52 @@
+# ===== Python =====
+__pycache__/
+*.py[cod]
+*$py.class
+.ipynb_checkpoints/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.venv/
+venv/
+
+# ===== Node =====
+node_modules/
+npm-debug.log*
+yarn-error.log*
+
+# ===== 编译产物 / 构建缓存 =====
+*.exe
+*.o
+*.obj
+*.class
+*.out
+*.pdb
+*.ilk
+build/
+cmake-build-*/
+target/
+.metals/
+.bsp/
+.scala-build/
+
+# ===== IDE / OS =====
+.DS_Store
+Thumbs.db
+desktop.ini
+*.swp
+*~
+*.tmp
+~$*
+.vscode/*.log
+
+# ===== 训练/运行中间产物（数据集请放 assets/，别放 checkpoints） =====
+checkpoints/
+runs/
+wandb/
+*.ckpt
+*.safetensors
+*.h5
+*.keras
+
+# Windows 环境下偶发的未展开环境变量临时目录
+%SystemDrive%/

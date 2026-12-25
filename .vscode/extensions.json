@@ -1,0 +1,16 @@
+{
+    "recommendations": [
+        "ms-python.python",
+        "ms-python.vscode-pylance",
+        "ms-toolsai.jupyter",
+        "ms-vscode.cpptools",
+        "redhat.java",
+        "reditorsupport.r",
+        "dbaeumer.vscode-eslint",
+        "eamodio.gitlens",
+        "github.vscode-pull-request-github",
+        "leetcode.vscode-leetcode",
+        "ms-vscode.cmake-tools"
+    ],
+    "unwantedRecommendations": []
+}

@@ -1,0 +1,38 @@
+# Text files: normalize to LF so Windows and Linux see the same diff
+
+# Text files: normalize to LF so Windows and Linux see the same diff
+* text=auto eol=lf
+*.bat text eol=crlf
+*.cmd text eol=crlf
+*.ps1 text eol=lf
+*.sh text eol=lf
+# Binary formats: never try to merge or diff them as text
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.bmp binary
+*.gif binary
+*.ico binary
+*.tif binary
+*.tiff binary
+*.webp binary
+*.docx binary
+*.xlsx binary
+*.pptx binary
+*.pdf binary
+*.zip binary
+*.xmind binary
+*.npz binary
+*.pkl binary
+*.pth binary
+*.bin binary
+*.onnx binary
+*.onnx.data binary
+*.exe binary
+*.class binary
+*.jar binary
+*.sqlite binary
+*.db binary
+
+# Jupyter notebooks are JSON; this just helps language statistics
+*.ipynb linguist-language=Jupyter-Notebook

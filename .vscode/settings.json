@@ -3,7 +3,9 @@
     "java.compile.nullAnalysis.mode": "automatic",
     "python-envs.defaultEnvManager": "ms-python.python:venv",
     "files.watcherExclude": {
-        "**/target": true
+        "**/target": true,
+        "**/assets/datasets/lfw/**": true,
+        "**/.venv/**": true
     },
     "java.debug.settings.onBuildFailureProceed": true,
     "terminal.integrated.defaultProfile.windows": "PowerShell",
@@ -13,14 +15,14 @@
     "files.encoding": "utf8",
     "files.autoGuessEncoding": true,
     "github.copilot.chat.localeOverride": "zh-CN",
-    "java.configuration.runtimes": [
-        {
-            "name": "JavaSE-1.8",
-            "path": "F:\\Java_JDK",
-            "default": true
-        }
-    ],
-    "r.executablePath": "D:/Program Files/R/R-4.6.0/bin/x64/R.exe",
-    "r.rpath.windows": "D:/Program Files/R/R-4.6.0/bin/x64/R.exe",
-    "cmake.cmakePath": "C:/Users/huawei/AppData/Local/Microsoft/WinGet/Packages/BrechtSanders.WinLibs.POSIX.UCRT_Microsoft.Winget.Source_8wekyb3d8bbwe/mingw64/bin/cmake.exe"
+    "terminal.integrated.defaultProfile.linux": "bash",
+    "terminal.integrated.env.linux": {
+        "PYTHONIOENCODING": "utf-8"
+    },
+    "search.exclude": {
+        "**/assets/datasets/lfw/**": true,
+        "**/.venv/**": true,
+        "**/node_modules/**": true,
+        "**/__pycache__/**": true
+    }
 }
